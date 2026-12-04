@@ -31,15 +31,16 @@ export default function MainLayout() {
     }
   }, [location.pathname, division, isInstant, triggerFetch]);
 
-  // Silky momentum wheel smoothing on main canvas (respects reduced motion & nested scrollables)
+  // Silky momentum wheel smoothing on desktop canvas (preserves native touch physics on mobile)
   useEffect(() => {
     const el = mainRef.current;
     if (!el) return undefined;
+    const isTouchDevice = window.matchMedia?.('(pointer: coarse)').matches;
     const reduced =
       prefs.animationMode === 'none' ||
       prefs.animationMode === 'reduced' ||
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return undefined;
+    if (reduced || isTouchDevice) return undefined;
 
     let targetTop = el.scrollTop;
     let rafId = null;
@@ -108,7 +109,7 @@ export default function MainLayout() {
       >
         <SideGlassNav mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} />
 
-        <main ref={mainRef} className="flex-1 min-w-0 h-full overflow-y-auto glass-scroll p-5 sm:p-6 lg:p-8 pb-24 lg:pb-10">
+        <main ref={mainRef} className="flex-1 min-w-0 h-full overflow-y-auto glass-scroll touch-pan-y overscroll-y-contain p-5 sm:p-6 lg:p-8 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10">
           <div className={prefs.contentWidth === 'boxed' ? 'max-w-7xl mx-auto' : 'max-w-[1600px] mx-auto'}>
             <motion.div
               key={location.pathname}
@@ -137,7 +138,7 @@ export default function MainLayout() {
       {/* Floating Liquid Glass Water-Drop Mobile Dock */}
       <nav
         aria-label="Mobile quick navigation"
-        className="lg:hidden fixed bottom-3 left-3 right-3 max-w-md mx-auto z-30 water-dock px-2 py-1.5 flex items-center justify-around gap-1"
+        className="lg:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 max-w-md mx-auto z-30 water-dock px-2 py-1.5 flex items-center justify-around gap-1"
       >
         {[
           { to: '/dashboard', label: 'Home', icon: LayoutDashboard, show: true },

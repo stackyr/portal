@@ -41,11 +41,11 @@ export default function FloatingOrbs() {
         }}
       >
         <div
-          className="absolute -top-32 left-1/4 w-[680px] h-[420px] rounded-full blur-[120px] opacity-80"
+          className="absolute -top-32 left-1/4 w-[680px] h-[420px] rounded-full blur-[120px] opacity-80 will-change-transform [transform:translateZ(0)]"
           style={{ background: 'var(--orb-1)' }}
         />
         <div
-          className="absolute -bottom-32 right-1/5 w-[640px] h-[420px] rounded-full blur-[130px] opacity-75"
+          className="absolute -bottom-32 right-1/5 w-[640px] h-[420px] rounded-full blur-[130px] opacity-75 will-change-transform [transform:translateZ(0)]"
           style={{ background: 'var(--orb-2)' }}
         />
       </div>
@@ -67,7 +67,7 @@ export default function FloatingOrbs() {
         }}
       >
         <div
-          className="orb-float absolute top-0 left-[-10%] w-[70vw] h-[36vh] blur-[90px] opacity-65 rotate-[-12deg]"
+          className="orb-float absolute top-0 left-[-10%] w-[70vw] h-[36vh] blur-[90px] opacity-65 rotate-[-12deg] will-change-transform"
           style={{
             background: `linear-gradient(90deg, var(--orb-1), var(--orb-2), var(--orb-3))`,
           }}
@@ -86,15 +86,15 @@ export default function FloatingOrbs() {
       }}
     >
       <div
-        className="orb-float absolute -top-24 -left-20 w-[460px] h-[460px] blur-[90px] opacity-85"
+        className="orb-float absolute -top-24 -left-20 w-[460px] h-[460px] blur-[90px] opacity-85 will-change-transform"
         style={{ background: 'var(--orb-1)' }}
       />
       <div
-        className="orb-float-delayed absolute top-1/3 -right-24 w-[500px] h-[500px] blur-[105px] opacity-80"
+        className="orb-float-delayed absolute top-1/3 -right-24 w-[500px] h-[500px] blur-[105px] opacity-80 will-change-transform"
         style={{ background: 'var(--orb-2)' }}
       />
       <div
-        className="orb-float absolute -bottom-28 left-1/3 w-[440px] h-[440px] blur-[95px] opacity-70"
+        className="orb-float absolute -bottom-28 left-1/3 w-[440px] h-[440px] blur-[95px] opacity-70 will-change-transform"
         style={{ background: 'var(--orb-3)' }}
       />
     </div>

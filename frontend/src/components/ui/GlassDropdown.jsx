@@ -81,7 +81,7 @@ export default function GlassDropdown({ trigger, children, align = 'right', clas
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 6, scale: 0.97 }}
                   transition={{ duration: 0.16 }}
-                  className="fixed z-[75] sm:min-w-[260px] liquid-glass p-2.5 shadow-2xl"
+                  className="fixed z-[75] sm:min-w-[260px] max-h-[calc(100dvh-5rem)] overflow-y-auto glass-scroll overscroll-contain liquid-glass p-2.5 shadow-2xl"
                   style={{
                     top: coords.top,
                     left: coords.left,

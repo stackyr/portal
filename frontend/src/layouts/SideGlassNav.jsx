@@ -181,7 +181,7 @@ export default function SideGlassNav({ mobileOpen, onCloseMobile }) {
         </div>
 
         {/* Scrollable Navigation Sections */}
-        <nav className="flex-1 min-h-0 overflow-y-auto glass-scroll px-2.5 py-3 space-y-4">
+        <nav className="flex-1 min-h-0 overflow-y-auto glass-scroll touch-pan-y overscroll-contain px-2.5 py-3 space-y-4">
           {sections.map((sec) => {
             const secHidden = !isCompact && Boolean(collapsedSections[sec.id]);
             return (
@@ -333,7 +333,11 @@ export default function SideGlassNav({ mobileOpen, onCloseMobile }) {
         </nav>
 
         {/* Bottom Modern Glass Footer Card */}
-        <div className="p-2.5 border-t border-[var(--border-primary)] shrink-0">
+        <div
+          className={`p-2.5 border-t border-[var(--border-primary)] shrink-0 ${
+            isMobile ? 'pb-[calc(0.65rem+env(safe-area-inset-bottom))]' : ''
+          }`}
+        >
           {!isCompact ? (
             <div className="w-full p-2 rounded-2xl bg-[var(--surface-secondary)] border border-[var(--border-primary)] flex items-center justify-between gap-1.5">
               <button

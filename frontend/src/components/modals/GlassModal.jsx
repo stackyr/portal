@@ -30,7 +30,7 @@ export default function GlassModal({
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-4">
           <motion.div
             initial={isInstant ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -45,7 +45,7 @@ export default function GlassModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={isInstant ? undefined : { opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.18 }}
-            className={`relative z-10 w-full ${maxWidth} liquid-glass overflow-hidden flex flex-col max-h-[90vh]`}
+            className={`relative z-10 w-full ${maxWidth} liquid-glass overflow-hidden flex flex-col max-h-[88dvh] sm:max-h-[90vh]`}
             style={{ background: 'var(--surface-elevated)' }}
           >
             <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-[var(--border-primary)]">

@@ -34,8 +34,20 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--text-secondary) 26%, transparent) transparent;
+}
+
+button,
+a,
+[role="button"],
+input,
+select,
+textarea,
+summary,
+label {
+  touch-action: manipulation;
 }
 
 html,
@@ -48,6 +60,8 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
   scroll-behavior: smooth;
   /* clip prevents horizontal overflow without breaking position: sticky */
   overflow-x: clip;
@@ -55,6 +69,7 @@ body {
 
 #root {
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 h1, h2, h3, h4, .font-display {
@@ -272,10 +287,16 @@ code, pre, .font-mono {
 
 .orb-float {
   animation: floatOrbSlow 22s ease-in-out infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform: translateZ(0);
 }
 
 .orb-float-delayed {
   animation: floatOrbSlow 28s ease-in-out infinite reverse;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform: translateZ(0);
 }
 
 /* Sleek Modern Glass Scrollbars (Global + Inner Containers) */
