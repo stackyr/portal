@@ -43,6 +43,7 @@ export default function AppearanceSettingsPage() {
     activeTheme,
     selectTheme,
     updatePref,
+    updateMultiplePrefs,
     toggleFavoriteTheme,
     saveCustomTheme,
     deleteCustomTheme,
@@ -87,6 +88,8 @@ export default function AppearanceSettingsPage() {
         interfaceDensity: prefs.interfaceDensity,
         typography: prefs.typography,
         animationMode: prefs.animationMode,
+        badgeStyle: prefs.badgeStyle || 'best-match',
+        badgeColors: prefs.badgeColors || {},
         sidebarTheme: prefs.sidebarTheme,
         sidebarCustomColor: prefs.sidebarCustomColor,
         sidebarActiveStyle: prefs.sidebarActiveStyle,
@@ -501,9 +504,9 @@ export default function AppearanceSettingsPage() {
               </GlassSelect>
               <GlassSelect label="Glass Blur" value={prefs.glassBlur} onChange={(e) => updatePref('glassBlur', e.target.value)}>
                 <option value="none">None (0px)</option>
-                <option value="low">Low (6px)</option>
-                <option value="medium">Medium (18px)</option>
-                <option value="high">High (36px)</option>
+                <option value="low">Low (8px)</option>
+                <option value="medium">Medium (20px)</option>
+                <option value="high">High (40px)</option>
               </GlassSelect>
               <GlassSelect label="Border Radius" value={prefs.borderRadius} onChange={(e) => updatePref('borderRadius', e.target.value)}>
                 <option value="compact">Compact (12px)</option>
@@ -527,6 +530,110 @@ export default function AppearanceSettingsPage() {
                 <option value="reduced">Reduced Motion</option>
                 <option value="none">None</option>
               </GlassSelect>
+            </div>
+          </LiquidGlassCard>
+
+          {/* Badge & Status Highlight Customization */}
+          <LiquidGlassCard className="lg:col-span-2 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="text-base font-bold">Badge, Tag &amp; Status Highlight Colors</h3>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Best Match automatically harmonizes badges &amp; green/blue pills with light &amp; dark themes, or override each color manually
+                </p>
+              </div>
+              <WaterPillButton
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  updateMultiplePrefs({
+                    badgeStyle: 'best-match',
+                    badgeColors: {
+                      primary: null,
+                      success: null,
+                      secondary: null,
+                      warning: null,
+                      danger: null,
+                    },
+                  });
+                  toast.info('Badges Matched to Theme', `Harmonized with ${activeTheme.name}`);
+                }}
+              >
+                <RotateCcw className="w-3.5 h-3.5" /> Match Active Theme
+              </WaterPillButton>
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {[
+                { id: 'best-match', label: 'Theme Best Match', desc: 'Adapts to active theme & light/dark contrast' },
+                { id: 'semantic', label: 'Classic Semantic', desc: 'Crisp sky-blue, emerald, amber & crimson' },
+                { id: 'monochrome', label: 'Theme Monochrome', desc: 'Unified accent tone across badges' },
+                { id: 'custom', label: 'Custom Colors', desc: 'Pick exact HEX for every status pill' },
+              ].map((opt) => {
+                const active = (prefs.badgeStyle || 'best-match') === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => updatePref('badgeStyle', opt.id)}
+                    className={`p-3 rounded-2xl border text-left transition cursor-pointer ${
+                      active
+                        ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/15'
+                        : 'border-[var(--border-primary)] bg-[var(--surface-secondary)] hover:border-[var(--accent-primary)]/50'
+                    }`}
+                  >
+                    <div className="text-xs font-bold text-[var(--text-primary)]">{opt.label}</div>
+                    <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">{opt.desc}</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-1">
+              {[
+                { key: 'primary', label: 'Primary / Active', fallback: prefs.accentColor || activeTheme.accentPrimary },
+                { key: 'success', label: 'Success / Green', fallback: activeTheme.accentEmerald || '#10B981' },
+                { key: 'secondary', label: 'Secondary / Tag', fallback: activeTheme.accentSecondary || '#6366F1' },
+                { key: 'warning', label: 'Review / Warning', fallback: '#D97706' },
+                { key: 'danger', label: 'Alert / Danger', fallback: '#EF4444' },
+              ].map((item) => {
+                const currentHex = prefs.badgeColors?.[item.key] || item.fallback;
+                return (
+                  <div
+                    key={item.key}
+                    className="p-3 rounded-2xl bg-[var(--surface-secondary)] border border-[var(--border-primary)] flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-semibold text-[var(--text-primary)] truncate">{item.label}</div>
+                      <div className="text-[10px] font-mono text-[var(--text-secondary)]">{currentHex}</div>
+                    </div>
+                    <input
+                      type="color"
+                      value={currentHex}
+                      onChange={(e) => {
+                        updateMultiplePrefs({
+                          badgeStyle: 'custom',
+                          badgeColors: {
+                            ...(prefs.badgeColors || {}),
+                            [item.key]: e.target.value,
+                          },
+                        });
+                      }}
+                      className="w-9 h-7 rounded-lg cursor-pointer bg-transparent border-0 shrink-0"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border-primary)]">
+              <span className="text-[11px] text-[var(--text-secondary)] mr-1">Live Badge Preview:</span>
+              <Badge tone="cyan">ACTIVE / WEB</Badge>
+              <Badge tone="emerald">APPROVED / +18.4%</Badge>
+              <Badge tone="indigo">SQUAD / APPS</Badge>
+              <Badge tone="amber">PENDING REVIEW</Badge>
+              <Badge tone="red">URGENT / REJECTED</Badge>
+              <Badge tone="neutral">NEUTRAL</Badge>
             </div>
           </LiquidGlassCard>
         </div>

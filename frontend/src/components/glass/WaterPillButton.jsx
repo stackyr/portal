@@ -24,9 +24,9 @@ export default function WaterPillButton({
     variant === 'ghost'
       ? 'water-pill-ghost'
       : variant === 'danger'
-      ? 'water-pill !border-red-400/40 !bg-red-500/20 hover:!border-red-400 text-red-100'
+      ? 'water-pill !border-[var(--badge-red-border)] !bg-[var(--badge-red-bg)] !text-[var(--badge-red-text)] hover:brightness-110'
       : variant === 'emerald'
-      ? 'water-pill !border-emerald-400/45 !bg-emerald-500/20 hover:!border-emerald-400'
+      ? 'water-pill !border-[var(--badge-emerald-border)] !bg-[var(--badge-emerald-bg)] !text-[var(--badge-emerald-text)] hover:brightness-110'
       : 'water-pill';
 
   const isDisabled = disabled || loading;

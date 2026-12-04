@@ -144,6 +144,77 @@ export function ThemeProvider({ children }) {
     root.setAttribute('data-theme-mode', effectiveMode);
     root.setAttribute('data-animation', prefs.animationMode || 'smooth');
     root.setAttribute('data-density', prefs.interfaceDensity || 'comfortable');
+
+    // Adaptive Theme-Matched & Customizable Badge / Status Palette
+    const badgeMode = prefs.badgeStyle || 'best-match';
+    const customBadges = prefs.badgeColors || {};
+    const isLightMode = effectiveMode === 'light';
+
+    const resolvedPrimary =
+      badgeMode === 'custom' && customBadges.primary
+        ? customBadges.primary
+        : badgeMode === 'semantic'
+        ? isLightMode ? '#0284C7' : '#22D3EE'
+        : accentPrimary;
+
+    const resolvedSecondary =
+      badgeMode === 'custom' && customBadges.secondary
+        ? customBadges.secondary
+        : badgeMode === 'semantic'
+        ? isLightMode ? '#4F46E5' : '#818CF8'
+        : base.accentSecondary || accentPrimary;
+
+    const resolvedSuccess =
+      badgeMode === 'custom' && customBadges.success
+        ? customBadges.success
+        : badgeMode === 'monochrome'
+        ? accentPrimary
+        : badgeMode === 'semantic'
+        ? isLightMode ? '#059669' : '#34D399'
+        : base.accentEmerald || (isLightMode ? '#047857' : '#34D399');
+
+    const resolvedWarning =
+      badgeMode === 'custom' && customBadges.warning
+        ? customBadges.warning
+        : badgeMode === 'monochrome'
+        ? base.accentSecondary || accentPrimary
+        : isLightMode ? '#B45309' : '#FBBF24';
+
+    const resolvedDanger =
+      badgeMode === 'custom' && customBadges.danger
+        ? customBadges.danger
+        : isLightMode ? '#DC2626' : '#F87171';
+
+    const resolvedPurple =
+      badgeMode === 'monochrome'
+        ? accentPrimary
+        : badgeMode === 'best-match' && base.accentSecondary
+        ? base.accentSecondary
+        : isLightMode ? '#7C3AED' : '#C084FC';
+
+    const setBadgeVars = (name, hex) => {
+      const textMix = isLightMode
+        ? `color-mix(in srgb, ${hex} 80%, #09090B)`
+        : `color-mix(in srgb, ${hex} 78%, #FFFFFF)`;
+      const bgAlpha = isLightMode ? '14%' : '17%';
+      const borderAlpha = isLightMode ? '32%' : '36%';
+      root.style.setProperty(`--badge-${name}-bg`, `color-mix(in srgb, ${hex} ${bgAlpha}, transparent)`);
+      root.style.setProperty(`--badge-${name}-text`, textMix);
+      root.style.setProperty(`--badge-${name}-border`, `color-mix(in srgb, ${hex} ${borderAlpha}, transparent)`);
+    };
+
+    setBadgeVars('cyan', resolvedPrimary);
+    setBadgeVars('indigo', resolvedSecondary);
+    setBadgeVars('emerald', resolvedSuccess);
+    setBadgeVars('amber', resolvedWarning);
+    setBadgeVars('red', resolvedDanger);
+    setBadgeVars('purple', resolvedPurple);
+    root.style.setProperty(
+      '--badge-neutral-bg',
+      isLightMode ? 'rgba(15, 23, 42, 0.06)' : 'rgba(255, 255, 255, 0.09)'
+    );
+    root.style.setProperty('--badge-neutral-text', base.textSecondary);
+    root.style.setProperty('--badge-neutral-border', base.borderPrimary);
   }, [activeTheme, effectiveMode, prefs]);
 
   const selectTheme = useCallback(

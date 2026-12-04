@@ -1,13 +1,13 @@
 import React from 'react';
 
 const TONE_CLASSES = {
-  neutral: 'bg-white/10 text-[var(--text-secondary)] border-[var(--border-primary)]',
-  cyan: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/30',
-  indigo: 'bg-indigo-500/15 text-indigo-300 border-indigo-400/30',
-  emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
-  amber: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
-  red: 'bg-red-500/15 text-red-300 border-red-400/30',
-  purple: 'bg-purple-500/15 text-purple-300 border-purple-400/30',
+  neutral: 'bg-[var(--badge-neutral-bg)] text-[var(--badge-neutral-text)] border-[var(--badge-neutral-border)]',
+  cyan: 'bg-[var(--badge-cyan-bg)] text-[var(--badge-cyan-text)] border-[var(--badge-cyan-border)]',
+  indigo: 'bg-[var(--badge-indigo-bg)] text-[var(--badge-indigo-text)] border-[var(--badge-indigo-border)]',
+  emerald: 'bg-[var(--badge-emerald-bg)] text-[var(--badge-emerald-text)] border-[var(--badge-emerald-border)]',
+  amber: 'bg-[var(--badge-amber-bg)] text-[var(--badge-amber-text)] border-[var(--badge-amber-border)]',
+  red: 'bg-[var(--badge-red-bg)] text-[var(--badge-red-text)] border-[var(--badge-red-border)]',
+  purple: 'bg-[var(--badge-purple-bg)] text-[var(--badge-purple-text)] border-[var(--badge-purple-border)]',
 };
 
 export function statusTone(status) {

@@ -360,6 +360,14 @@ export const DEFAULT_APPEARANCE_PREFS = {
   themeId: 'cosmic-glass',
   appearanceMode: 'dark', // 'dark' | 'light' | 'system'
   accentColor: null, // null uses theme's accentPrimary, or custom HEX
+  badgeStyle: 'best-match', // 'best-match' | 'semantic' | 'monochrome' | 'custom'
+  badgeColors: {
+    primary: null,
+    success: null,
+    secondary: null,
+    warning: null,
+    danger: null,
+  },
   backgroundStyle: 'liquid', // 'solid' | 'gradient' | 'ambient' | 'aurora' | 'liquid'
   glassIntensity: 'medium', // 'subtle' | 'medium' | 'strong'
   glassBlur: 'high', // 'low' | 'medium' | 'high'
