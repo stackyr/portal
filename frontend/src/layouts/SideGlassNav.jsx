@@ -83,39 +83,48 @@ export default function SideGlassNav({ mobileOpen, onCloseMobile }) {
       ? `liquid-glass rounded-2xl ${prefs.sidebarPosition === 'right' ? 'mr-3' : 'ml-3'} my-3 h-[calc(100%-1.5rem)]`
       : `${borderEdge} border-[var(--border-primary)] h-full`;
 
-  const getSidebarThemeBackground = () => {
+  const getSidebarThemeBackground = (isDrawer = false) => {
     const opacityMix =
-      prefs.sidebarGlassOpacity === 'subtle' ? '68%' : prefs.sidebarGlassOpacity === 'strong' ? '94%' : '82%';
+      prefs.sidebarGlassOpacity === 'subtle' ? '68%' : prefs.sidebarGlassOpacity === 'strong' ? '95%' : '84%';
+    const baseSurface = isDrawer ? 'var(--surface-elevated)' : 'var(--app-background-secondary)';
+
     switch (prefs.sidebarTheme) {
       case 'frosted-accent':
-        return `linear-gradient(180deg, color-mix(in srgb, var(--accent-primary) 16%, var(--surface-secondary)), color-mix(in srgb, var(--accent-secondary) 12%, var(--surface-primary)))`;
+        return isDrawer
+          ? `linear-gradient(180deg, color-mix(in srgb, var(--accent-primary) 14%, var(--surface-elevated)), color-mix(in srgb, var(--accent-secondary) 10%, var(--surface-elevated)))`
+          : `linear-gradient(180deg, color-mix(in srgb, var(--accent-primary) 16%, var(--surface-secondary)), color-mix(in srgb, var(--accent-secondary) 12%, var(--surface-primary)))`;
       case 'obsidian':
-        return `linear-gradient(180deg, rgba(8, 11, 20, 0.92), rgba(5, 7, 13, 0.96))`;
+        return `linear-gradient(180deg, rgba(8, 11, 20, 0.94), rgba(5, 7, 13, 0.98))`;
       case 'aurora':
         return `linear-gradient(170deg, color-mix(in srgb, var(--accent-primary) 18%, var(--app-background-secondary)), color-mix(in srgb, var(--accent-secondary) 20%, var(--app-background)) 55%, color-mix(in srgb, var(--accent-emerald) 14%, var(--app-background)))`;
       case 'emerald':
-        return `linear-gradient(180deg, rgba(6, 78, 59, 0.34), rgba(6, 18, 16, 0.86))`;
+        return `linear-gradient(180deg, rgba(6, 78, 59, 0.38), rgba(6, 18, 16, 0.90))`;
       case 'custom': {
         const hex = prefs.sidebarCustomColor || '#0B1020';
-        return `color-mix(in srgb, ${hex} ${opacityMix}, transparent)`;
+        return isDrawer
+          ? `color-mix(in srgb, ${hex} 92%, ${baseSurface})`
+          : `color-mix(in srgb, ${hex} ${opacityMix}, transparent)`;
       }
       case 'match':
       default:
+        if (isDrawer) {
+          return 'color-mix(in srgb, var(--surface-elevated) 95%, var(--surface-secondary))';
+        }
         return prefs.sidebarStyle === 'solid'
           ? 'var(--app-background-secondary)'
-          : `color-mix(in srgb, var(--surface-primary) ${opacityMix}, transparent)`;
+          : `color-mix(in srgb, var(--surface-elevated) ${opacityMix}, var(--surface-primary))`;
     }
   };
 
-  const sidebarInlineStyle = {
-    background: getSidebarThemeBackground(),
-    ...(prefs.sidebarStyle !== 'solid'
+  const makeSidebarStyle = (isDrawer = false) => ({
+    background: getSidebarThemeBackground(isDrawer),
+    ...(prefs.sidebarStyle !== 'solid' || isDrawer
       ? {
           backdropFilter: 'blur(var(--glass-blur)) saturate(150%)',
           WebkitBackdropFilter: 'blur(var(--glass-blur)) saturate(150%)',
         }
       : {}),
-  };
+  });
 
   const getNavItemClass = (isActive, isCompact) => {
     const base = 'group relative flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-medium transition-all duration-150';
@@ -377,7 +386,7 @@ export default function SideGlassNav({ mobileOpen, onCloseMobile }) {
     <>
       {/* Desktop Pinned Sidebar */}
       <aside
-        style={sidebarInlineStyle}
+        style={makeSidebarStyle(false)}
         className={`hidden lg:flex flex-col shrink-0 transition-all duration-200 ${
           collapsed ? 'w-[78px]' : 'w-[268px]'
         } ${sidebarStyleClass}`}
@@ -396,7 +405,7 @@ export default function SideGlassNav({ mobileOpen, onCloseMobile }) {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   onClick={onCloseMobile}
-                  className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+                  className="fixed inset-0 bg-black/45 backdrop-blur-md"
                 />
                 <motion.aside
                   initial={{ x: -290 }}
@@ -404,7 +413,7 @@ export default function SideGlassNav({ mobileOpen, onCloseMobile }) {
                   exit={{ x: -290 }}
                   transition={{ type: 'spring', stiffness: 360, damping: 34 }}
                   className="relative z-10 w-72 max-w-[85vw] h-[100dvh] liquid-glass rounded-none rounded-r-3xl border-y-0 border-l-0 flex flex-col"
-                  style={sidebarInlineStyle}
+                  style={makeSidebarStyle(true)}
                 >
                   {navContent(true)}
                 </motion.aside>
