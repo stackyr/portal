@@ -7,6 +7,7 @@ export default function LiquidGlassCard({
   className = '',
   padding,
   hover = false,
+  noBlur = false,
   loading = false,
   skeletonLines = 3,
   onClick,
@@ -27,7 +28,7 @@ export default function LiquidGlassCard({
     <Component
       onClick={loading ? undefined : onClick}
       style={{ padding: padding || 'var(--density-pad)' }}
-      className={`liquid-glass ${onClick && !loading ? 'cursor-pointer' : ''} ${className}`}
+      className={`${noBlur ? 'liquid-glass-plain' : 'liquid-glass'} ${onClick && !loading ? 'cursor-pointer' : ''} ${className}`}
       aria-busy={loading || undefined}
       {...motionProps}
     >

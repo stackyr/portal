@@ -217,7 +217,7 @@ export default function AppearanceSettingsPage() {
       />
 
       {/* Live Miniature Dashboard Preview */}
-      <LiquidGlassCard className="space-y-3" loading={isFetching} skeletonLines={4}>
+      <LiquidGlassCard noBlur className="space-y-3" loading={isFetching} skeletonLines={4}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--accent-primary)]">
             <Sparkles className="w-4 h-4" /> Real-Time Component Preview
@@ -225,7 +225,7 @@ export default function AppearanceSettingsPage() {
           <span className="text-xs text-[var(--text-secondary)]">Changes apply instantaneously across all modules</span>
         </div>
 
-        <div className="relative overflow-hidden grid sm:grid-cols-3 gap-3 p-4 rounded-2xl border border-[var(--border-primary)] bg-[var(--app-background-secondary)]">
+        <div className="relative isolate overflow-hidden grid sm:grid-cols-3 gap-3 p-4 rounded-2xl border border-[var(--border-primary)] bg-[var(--app-background-secondary)]">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-8 left-12 w-44 h-44 rounded-full opacity-75"

@@ -73,18 +73,29 @@ code, pre, .font-mono {
       color-mix(in srgb, var(--surface-secondary) 75%, transparent),
       var(--surface-primary)
     );
-    backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(150%);
     border: 1px solid var(--border-primary);
     border-radius: var(--card-radius);
     box-shadow: var(--shadow-glass);
     transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
   }
 
+  .liquid-glass-plain {
+    background: linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--surface-secondary) 75%, transparent),
+      var(--surface-primary)
+    );
+    border: 1px solid var(--border-primary);
+    border-radius: var(--card-radius);
+    box-shadow: var(--shadow-glass);
+  }
+
   .liquid-glass-subtle {
     background: var(--surface-secondary);
-    backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(130%);
-    -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(130%);
+    -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(135%);
+    backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(135%);
     border: 1px solid var(--border-primary);
     border-radius: calc(var(--card-radius) * 0.75);
   }
@@ -108,8 +119,8 @@ code, pre, .font-mono {
       inset 0 1px 1px rgba(255, 255, 255, 0.35),
       inset 0 -1px 2px rgba(0, 0, 0, 0.15),
       0 8px 22px -6px rgba(0, 0, 0, 0.42);
-    backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
     transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     cursor: pointer;
   }
@@ -168,8 +179,8 @@ code, pre, .font-mono {
       color-mix(in srgb, var(--surface-secondary) 85%, transparent),
       color-mix(in srgb, var(--surface-elevated) 82%, transparent)
     );
-    backdrop-filter: blur(var(--glass-blur)) saturate(180%);
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(180%);
     border: 1px solid color-mix(in srgb, var(--border-primary) 90%, rgba(255, 255, 255, 0.25));
     box-shadow:
       inset 0 1px 1px rgba(255, 255, 255, 0.34),

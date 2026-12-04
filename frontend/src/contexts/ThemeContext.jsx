@@ -105,7 +105,7 @@ export function ThemeProvider({ children }) {
     const fallbackDark = BUILT_IN_THEMES.find((t) => t.id === 'cosmic-glass');
     const base = themeMatchesMode ? activeTheme : effectiveMode === 'light' ? fallbackLight : fallbackDark;
 
-    const blurMap = { none: '0px', low: '6px', medium: '18px', high: '36px' };
+    const blurMap = { none: '0px', low: '8px', medium: '20px', high: '40px' };
     const radiusMap = { compact: '12px', rounded: '16px', extra: '22px', full: '28px' };
     const densityPadMap = { compact: '1rem', comfortable: '1.35rem', spacious: '1.75rem' };
     const fontMap = {
