@@ -340,6 +340,22 @@ code, pre, .font-mono {
   scrollbar-width: none;
 }
 
+/* Hide side scrollbar chrome & reserve gutter on mobile/touch viewports for clean edge-to-edge UI */
+@media (max-width: 1023px), (pointer: coarse) {
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  ::-webkit-scrollbar {
+    width: 0 !important;
+    height: 0 !important;
+    display: none;
+  }
+  .glass-scroll {
+    scrollbar-gutter: auto;
+  }
+}
+
 /* Reduced motion & user animation override */
 @media (prefers-reduced-motion: reduce) {
   .orb-float,
