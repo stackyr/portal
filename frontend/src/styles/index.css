@@ -1,0 +1,375 @@
+@import "tailwindcss";
+
+:root {
+  --app-background: #060913;
+  --app-background-secondary: #0B1020;
+  --surface-primary: rgba(255, 255, 255, 0.04);
+  --surface-secondary: rgba(255, 255, 255, 0.07);
+  --surface-elevated: rgba(15, 23, 42, 0.84);
+  --accent-primary: #22D3EE;
+  --accent-secondary: #6366F1;
+  --accent-emerald: #34D399;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --border-primary: rgba(255, 255, 255, 0.12);
+  --danger-color: #F87171;
+  --warning-color: #FBBF24;
+  --glass-blur: 24px;
+  --glass-opacity: 0.04;
+  --card-radius: 22px;
+  --pill-radius: 9999px;
+  --density-pad: 1.35rem;
+  --density-gap: 1.25rem;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --shadow-glass:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.03),
+    0 12px 32px -12px rgba(0, 0, 0, 0.45);
+  --orb-1: rgba(34, 211, 238, 0.18);
+  --orb-2: rgba(99, 102, 241, 0.18);
+  --orb-3: rgba(52, 211, 153, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-secondary) 26%, transparent) transparent;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--app-background);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+  /* clip prevents horizontal overflow without breaking position: sticky */
+  overflow-x: clip;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+}
+
+code, pre, .font-mono {
+  font-family: var(--font-mono);
+}
+
+@layer components {
+  /* Liquid Glass Surface */
+  .liquid-glass {
+    background: linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--surface-secondary) 75%, transparent),
+      var(--surface-primary)
+    );
+    backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--card-radius);
+    box-shadow: var(--shadow-glass);
+    transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .liquid-glass-subtle {
+    background: var(--surface-secondary);
+    backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(130%);
+    -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.75)) saturate(130%);
+    border: 1px solid var(--border-primary);
+    border-radius: calc(var(--card-radius) * 0.75);
+  }
+
+  /* Water Pill Interactive Button */
+  .water-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--pill-radius);
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent-primary) 28%, transparent),
+      color-mix(in srgb, var(--accent-secondary) 24%, transparent)
+    );
+    border: 1px solid color-mix(in srgb, var(--accent-primary) 45%, var(--border-primary));
+    color: var(--text-primary);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.35),
+      inset 0 -1px 2px rgba(0, 0, 0, 0.15),
+      0 8px 22px -6px rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    cursor: pointer;
+  }
+
+  .water-pill:hover:not(:disabled) {
+    border-color: var(--accent-primary);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.5),
+      0 0 24px -4px color-mix(in srgb, var(--accent-primary) 48%, transparent);
+    transform: translateY(-1px);
+  }
+
+  .water-pill:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .water-pill:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .water-pill-ghost {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--pill-radius);
+    background: var(--surface-secondary);
+    border: 1px solid var(--border-primary);
+    color: var(--text-primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transition: all 0.2s ease;
+    cursor: pointer;
+  }
+
+  .water-pill-ghost:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--accent-primary) 50%, var(--border-primary));
+    background: color-mix(in srgb, var(--accent-primary) 12%, var(--surface-secondary));
+  }
+
+  .water-pill-ghost:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .water-pill-ghost:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Liquid Water-Drop Dock Surface */
+  .water-dock {
+    border-radius: 9999px;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--surface-secondary) 85%, transparent),
+      color-mix(in srgb, var(--surface-elevated) 82%, transparent)
+    );
+    backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+    border: 1px solid color-mix(in srgb, var(--border-primary) 90%, rgba(255, 255, 255, 0.25));
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.34),
+      inset 0 -1px 2px rgba(255, 255, 255, 0.08),
+      0 18px 42px -10px rgba(0, 0, 0, 0.65);
+  }
+
+  .water-dock-drop {
+    border-radius: 9999px;
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent-primary) 34%, transparent),
+      color-mix(in srgb, var(--accent-secondary) 28%, transparent)
+    );
+    border: 1px solid color-mix(in srgb, var(--accent-primary) 55%, rgba(255, 255, 255, 0.28));
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.55),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.18),
+      0 6px 20px -4px color-mix(in srgb, var(--accent-primary) 55%, transparent);
+  }
+
+  /* Liquid Glass Loading Shimmer */
+  .glass-shimmer {
+    position: relative;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--surface-secondary) 92%, rgba(255, 255, 255, 0.04));
+    border: 1px solid color-mix(in srgb, var(--border-primary) 75%, transparent);
+  }
+
+  .glass-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      105deg,
+      transparent 15%,
+      color-mix(in srgb, var(--accent-primary) 16%, rgba(255, 255, 255, 0.16)) 45%,
+      color-mix(in srgb, var(--accent-secondary) 14%, rgba(255, 255, 255, 0.22)) 55%,
+      transparent 85%
+    );
+    animation: glassShimmerSweep 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    pointer-events: none;
+  }
+
+  .liquid-loader-ring {
+    border-radius: 9999px;
+    border: 2px solid color-mix(in srgb, var(--accent-primary) 18%, transparent);
+    border-top-color: var(--accent-primary);
+    border-right-color: var(--accent-secondary);
+    animation: liquidOrbitSpin 1.15s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+  }
+
+  .liquid-loader-ring-reverse {
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    border-bottom-color: var(--accent-emerald);
+    border-left-color: color-mix(in srgb, var(--accent-primary) 65%, transparent);
+    animation: liquidOrbitSpinReverse 1.75s linear infinite;
+  }
+
+  .liquid-progress-bar {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--accent-primary) 35%,
+      var(--accent-secondary) 65%,
+      transparent 100%
+    );
+    animation: progressSweep 1.35s ease-in-out infinite;
+  }
+}
+
+/* Floating Organic Water Drop Orbs */
+@keyframes floatOrbSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    border-radius: 62% 38% 46% 54% / 60% 44% 56% 40%;
+  }
+  33% {
+    transform: translate3d(24px, -18px, 0) scale(1.05);
+    border-radius: 46% 54% 62% 38% / 44% 60% 40% 56%;
+  }
+  66% {
+    transform: translate3d(-18px, 22px, 0) scale(0.97);
+    border-radius: 54% 46% 38% 62% / 56% 40% 60% 44%;
+  }
+}
+
+.orb-float {
+  animation: floatOrbSlow 22s ease-in-out infinite;
+}
+
+.orb-float-delayed {
+  animation: floatOrbSlow 28s ease-in-out infinite reverse;
+}
+
+/* Sleek Modern Glass Scrollbars (Global + Inner Containers) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-secondary) 24%, transparent);
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  transition: background 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--accent-primary) 65%, transparent);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.glass-scroll {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Reduced motion & user animation override */
+@media (prefers-reduced-motion: reduce) {
+  .orb-float,
+  .orb-float-delayed {
+    animation: none !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes glassShimmerSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes liquidOrbitSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes liquidOrbitSpinReverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes progressSweep {
+  0% {
+    transform: translateX(-65%);
+  }
+  50% {
+    transform: translateX(35%);
+  }
+  100% {
+    transform: translateX(135%);
+  }
+}
+
+[data-animation="none"] .orb-float,
+[data-animation="none"] .orb-float-delayed,
+[data-animation="reduced"] .orb-float,
+[data-animation="reduced"] .orb-float-delayed,
+[data-animation="none"] .glass-shimmer::after,
+[data-animation="none"] .liquid-loader-ring,
+[data-animation="none"] .liquid-loader-ring-reverse,
+[data-animation="none"] .liquid-progress-bar {
+  animation: none !important;
+}
+
+[data-animation="none"] .glass-scroll,
+[data-animation="reduced"] .glass-scroll {
+  scroll-behavior: auto !important;
+}

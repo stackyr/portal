@@ -1,0 +1,711 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  Check,
+  Copy,
+  Download,
+  Heart,
+  Layout,
+  Palette,
+  PanelLeft,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  Sliders,
+  Sparkles,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import { useData } from '../../contexts/DataContext';
+import { useTheme } from '../../contexts/ThemeContext';
+import { useToast } from '../../contexts/ToastContext';
+import { ROLES } from '../../utils/permissions';
+import { ACCENT_PRESETS, validateThemeConfig } from '../../styles/themes';
+import PageHeader from '../../components/shared/PageHeader';
+import LiquidGlassCard from '../../components/glass/LiquidGlassCard';
+import WaterPillButton from '../../components/glass/WaterPillButton';
+import SearchInput from '../../components/ui/SearchInput';
+import Tabs from '../../components/ui/Tabs';
+import Badge from '../../components/ui/Badge';
+import GlassModal from '../../components/modals/GlassModal';
+import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
+import { useFetchLoading } from '../../hooks/useFetchLoading';
+
+export default function AppearanceSettingsPage() {
+  const { user } = useAuth();
+  const { runAction, service } = useData();
+  const {
+    prefs,
+    companyDefaultConfig,
+    refreshCompanyDefault,
+    allThemes,
+    activeTheme,
+    selectTheme,
+    updatePref,
+    toggleFavoriteTheme,
+    saveCustomTheme,
+    deleteCustomTheme,
+    duplicateTheme,
+    resetAppearance,
+  } = useTheme();
+  const { toast } = useToast();
+  const fileInputRef = useRef(null);
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab');
+  const [tab, setTab] = useState(
+    ['gallery', 'controls', 'sidebar', 'layout'].includes(initialTab) ? initialTab : 'gallery'
+  );
+
+  useEffect(() => {
+    const paramTab = searchParams.get('tab');
+    if (paramTab && ['gallery', 'controls', 'sidebar', 'layout'].includes(paramTab)) {
+      setTab(paramTab);
+    }
+  }, [searchParams]);
+
+  const handleTabChange = (nextTab) => {
+    setTab(nextTab);
+    setSearchParams(nextTab === 'gallery' ? {} : { tab: nextTab }, { replace: true });
+  };
+
+  const canSetCompanyDefault = user?.role === ROLES.FOUNDER || user?.role === ROLES.ADMIN;
+  const isFetching = useFetchLoading([], 220, false);
+
+  const handleSetOrgDefault = (themeOverride = null) => {
+    try {
+      const targetTheme = themeOverride || activeTheme;
+      const payload = {
+        themeId: targetTheme.id,
+        appearanceMode: themeOverride ? targetTheme.mode || 'dark' : prefs.appearanceMode,
+        accentColor: themeOverride ? null : prefs.accentColor,
+        backgroundStyle: prefs.backgroundStyle,
+        glassIntensity: prefs.glassIntensity,
+        glassBlur: prefs.glassBlur,
+        borderRadius: prefs.borderRadius,
+        interfaceDensity: prefs.interfaceDensity,
+        typography: prefs.typography,
+        animationMode: prefs.animationMode,
+        sidebarTheme: prefs.sidebarTheme,
+        sidebarCustomColor: prefs.sidebarCustomColor,
+        sidebarActiveStyle: prefs.sidebarActiveStyle,
+        sidebarGlassOpacity: prefs.sidebarGlassOpacity,
+        sidebarStyle: prefs.sidebarStyle,
+        sidebarPosition: prefs.sidebarPosition,
+        iconStyle: prefs.iconStyle,
+      };
+      runAction(service.setCompanyDefaultTheme, user, payload);
+      refreshCompanyDefault();
+      toast.success('Company Default Updated', `"${targetTheme.name}" is now the default theme for first-time users.`);
+    } catch (err) {
+      toast.error('Permission Denied', err.message);
+    }
+  };
+
+  const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [search, setSearch] = useState('');
+  const [creatorOpen, setCreatorOpen] = useState(false);
+
+  const [customForm, setCustomForm] = useState({
+    id: '',
+    name: 'My Custom Glass',
+    mode: 'dark',
+    description: 'User-crafted STACKYR workspace theme',
+    appBackground: '#070B19',
+    surfacePrimary: 'rgba(255, 255, 255, 0.05)',
+    surfaceSecondary: 'rgba(255, 255, 255, 0.09)',
+    accentPrimary: '#22D3EE',
+    accentSecondary: '#A855F7',
+    textPrimary: '#F8FAFC',
+    textSecondary: '#94A3B8',
+    borderPrimary: 'rgba(255, 255, 255, 0.14)',
+  });
+
+  const filteredThemes = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return allThemes.filter((t) => {
+      if (categoryFilter === 'FAVORITES' && !(prefs.favorites || []).includes(t.id)) return false;
+      else if (categoryFilter === 'RECENT' && !(prefs.recentlyUsed || []).includes(t.id)) return false;
+      else if (!['ALL', 'FAVORITES', 'RECENT'].includes(categoryFilter) && t.category !== categoryFilter) return false;
+      if (q && !t.name.toLowerCase().includes(q) && !(t.description || '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [allThemes, categoryFilter, search, prefs.favorites, prefs.recentlyUsed]);
+
+  const handleSaveCustom = (e) => {
+    e.preventDefault();
+    try {
+      const saved = saveCustomTheme(customForm);
+      toast.success('Custom Theme Applied', `"${saved.name}" saved to your personal profile.`);
+      setCreatorOpen(false);
+    } catch (err) {
+      toast.error('Invalid Theme Config', err.message);
+    }
+  };
+
+  const handleExportTheme = () => {
+    const payload = JSON.stringify(activeTheme, null, 2);
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stackyr-theme-${activeTheme.id}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Theme Exported', `Downloaded ${activeTheme.name} JSON.`);
+  };
+
+  const handleImportTheme = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const check = validateThemeConfig(parsed);
+      if (!check.valid) throw new Error(check.error);
+      const saved = saveCustomTheme({ ...parsed, id: `custom_${Date.now().toString(36)}` });
+      toast.success('Theme Imported', `Applied "${saved.name}".`);
+    } catch (err) {
+      toast.error('Import Rejected', err.message || 'Malformed JSON file.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Appearance & Multi-Theme Engine"
+        subtitle="Personalize your STACKYR workspace independently with 16 built-in themes, live controls, and custom JSON themes"
+        badge={`ACTIVE: ${activeTheme.name}`}
+        actions={
+          <>
+            <input ref={fileInputRef} type="file" accept="application/json" className="hidden" onChange={handleImportTheme} />
+            <WaterPillButton variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()}>
+              <Upload className="w-3.5 h-3.5" /> Import JSON
+            </WaterPillButton>
+            <WaterPillButton variant="ghost" size="sm" onClick={handleExportTheme}>
+              <Download className="w-3.5 h-3.5" /> Export JSON
+            </WaterPillButton>
+            <WaterPillButton
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                resetAppearance();
+                toast.info('Appearance Reset', 'Restored organization default appearance.');
+              }}
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Reset Default
+            </WaterPillButton>
+            {canSetCompanyDefault && (
+              <WaterPillButton variant="emerald" size="sm" onClick={() => handleSetOrgDefault(null)}>
+                <ShieldCheck className="w-3.5 h-3.5" /> Set as Company Default
+              </WaterPillButton>
+            )}
+            <WaterPillButton
+              size="sm"
+              onClick={() => {
+                setCustomForm({ ...customForm, id: '', name: 'My Custom Glass' });
+                setCreatorOpen(true);
+              }}
+            >
+              <Plus className="w-3.5 h-3.5" /> Create Theme
+            </WaterPillButton>
+          </>
+        }
+      />
+
+      {/* Live Miniature Dashboard Preview */}
+      <LiquidGlassCard className="space-y-3" loading={isFetching} skeletonLines={4}>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--accent-primary)]">
+            <Sparkles className="w-4 h-4" /> Real-Time Component Preview
+          </div>
+          <span className="text-xs text-[var(--text-secondary)]">Changes apply instantaneously across all modules</span>
+        </div>
+
+        <div className="relative overflow-hidden grid sm:grid-cols-3 gap-3 p-4 rounded-2xl border border-[var(--border-primary)] bg-[var(--app-background-secondary)]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-8 left-12 w-44 h-44 rounded-full opacity-75"
+            style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))' }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-10 right-16 w-40 h-40 rounded-full opacity-70"
+            style={{ background: 'linear-gradient(135deg, var(--accent-emerald), var(--accent-primary))' }}
+          />
+          <div className="relative z-10 liquid-glass p-4 space-y-2">
+            <span className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">Net Margin</span>
+            <div className="text-lg font-bold text-[var(--text-primary)]">₹1,24,500</div>
+            <Badge tone="emerald">+18.4% MoM</Badge>
+          </div>
+          <div className="relative z-10 liquid-glass p-4 flex flex-col justify-between">
+            <div className="text-xs font-semibold text-[var(--text-primary)]">Liquid Glass & Water Pill</div>
+            <div className="flex items-center gap-2 mt-3">
+              <WaterPillButton size="sm">Primary Action</WaterPillButton>
+              <WaterPillButton size="sm" variant="ghost">Ghost</WaterPillButton>
+            </div>
+          </div>
+          <div className="relative z-10 liquid-glass p-4 space-y-2">
+            <div className="flex justify-between text-xs">
+              <span>Glass Blur</span>
+              <span className="font-mono text-[var(--accent-primary)]">{prefs.glassBlur}</span>
+            </div>
+            <div className="flex justify-between text-xs">
+              <span>Density</span>
+              <span className="font-mono text-[var(--accent-primary)]">{prefs.interfaceDensity}</span>
+            </div>
+            <div className="flex justify-between text-xs">
+              <span>Background</span>
+              <span className="font-mono text-[var(--accent-primary)]">{prefs.backgroundStyle}</span>
+            </div>
+          </div>
+        </div>
+      </LiquidGlassCard>
+
+      <Tabs
+        activeTab={tab}
+        onChange={handleTabChange}
+        tabs={[
+          { id: 'gallery', label: 'Theme Gallery (16+)', icon: Palette },
+          { id: 'controls', label: 'Glass, Accent & Motion', icon: Sliders },
+          { id: 'sidebar', label: 'Sidebar Theme & Style', icon: PanelLeft },
+          { id: 'layout', label: 'Workspace & Tables', icon: Layout },
+        ]}
+      />
+
+      {/* TAB 1: THEME GALLERY */}
+      {tab === 'gallery' && (
+        <div className="space-y-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <SearchInput value={search} onChange={setSearch} placeholder="Search themes (Cosmic, Arctic, Emerald...)" className="md:w-80" />
+            <div className="flex flex-wrap gap-1.5">
+              {['ALL', 'DARK', 'LIGHT', 'SPECIAL', 'CUSTOM', 'FAVORITES', 'RECENT'].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                    categoryFilter === cat
+                      ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/20 text-[var(--text-primary)]'
+                      : 'border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {filteredThemes.map((t) => {
+              const isSelected = activeTheme.id === t.id;
+              const isFav = (prefs.favorites || []).includes(t.id);
+              return (
+                <div
+                  key={t.id}
+                  onClick={() => {
+                    selectTheme(t.id);
+                    toast.success('Theme Applied', `${t.name} active`);
+                  }}
+                  className={`liquid-glass p-4 cursor-pointer transition flex flex-col justify-between gap-3 ${
+                    isSelected ? '!border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]/40' : ''
+                  }`}
+                >
+                  {/* Mini Visual Theme Swatch */}
+                  <div
+                    className="h-24 rounded-2xl p-3 flex flex-col justify-between border relative overflow-hidden"
+                    style={{
+                      background: t.appBackground,
+                      borderColor: t.borderPrimary,
+                      color: t.textPrimary,
+                    }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: t.surfaceSecondary }}>
+                        {t.category}
+                      </span>
+                      <div className="flex gap-1">
+                        <span className="w-3 h-3 rounded-full" style={{ background: t.accentPrimary }} />
+                        <span className="w-3 h-3 rounded-full" style={{ background: t.accentSecondary || t.accentPrimary }} />
+                      </div>
+                    </div>
+                    <div
+                      className="h-7 rounded-xl border flex items-center px-2.5 justify-between text-[10px]"
+                      style={{ background: t.surfacePrimary, borderColor: t.borderPrimary }}
+                    >
+                      <span>STACKYR</span>
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold" style={{ background: t.accentPrimary, color: '#060913' }}>
+                        {isSelected ? 'ACTIVE' : 'APPLY'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h4 className="text-sm font-bold text-[var(--text-primary)] truncate">{t.name}</h4>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {companyDefaultConfig?.themeId === t.id && (
+                          <Badge tone="emerald">DEFAULT</Badge>
+                        )}
+                        {isSelected && <Check className="w-4 h-4 text-[var(--accent-primary)]" />}
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 line-clamp-2">{t.description}</p>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-[var(--border-primary)]" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => toggleFavoriteTheme(t.id)}
+                        className={`p-1.5 rounded-full hover:bg-white/10 cursor-pointer ${isFav ? 'text-rose-400' : 'text-[var(--text-secondary)]'}`}
+                        title="Favorite theme"
+                      >
+                        <Heart className="w-3.5 h-3.5" fill={isFav ? 'currentColor' : 'none'} />
+                      </button>
+                      {canSetCompanyDefault && companyDefaultConfig?.themeId !== t.id && (
+                        <button
+                          type="button"
+                          onClick={() => handleSetOrgDefault(t)}
+                          className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/25 cursor-pointer"
+                          title="Set as first-time default theme for all users"
+                        >
+                          Set Default
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const dup = duplicateTheme(t.id);
+                          if (dup) toast.success('Theme Duplicated', `Created "${dup.name}"`);
+                        }}
+                        className="p-1.5 rounded-full hover:bg-white/10 text-[var(--text-secondary)] cursor-pointer"
+                        title="Duplicate as custom theme"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
+                      {t.category === 'CUSTOM' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            deleteCustomTheme(t.id);
+                            toast.info('Theme Deleted', `Removed "${t.name}"`);
+                          }}
+                          className="p-1.5 rounded-full hover:bg-red-500/15 text-red-400 cursor-pointer"
+                          title="Delete custom theme"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: GLASS, ACCENT & MOTION CONTROLS */}
+      {tab === 'controls' && (
+        <div className="grid lg:grid-cols-2 gap-6">
+          <LiquidGlassCard className="space-y-5">
+            <h3 className="text-base font-bold">Mode & Accent Overrides</h3>
+            <GlassSelect
+              label="Appearance Mode"
+              value={prefs.appearanceMode}
+              onChange={(e) => updatePref('appearanceMode', e.target.value)}
+            >
+              <option value="dark">Dark Mode</option>
+              <option value="light">Light Mode</option>
+              <option value="system">System Default</option>
+            </GlassSelect>
+
+            <div className="space-y-2">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">Accent Color Preset</span>
+              <div className="flex flex-wrap gap-2">
+                {ACCENT_PRESETS.map((a) => {
+                  const active = prefs.accentColor === a.hex;
+                  return (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => updatePref('accentColor', a.hex)}
+                      className={`px-3 py-1.5 rounded-full text-xs border flex items-center gap-1.5 cursor-pointer ${
+                        active
+                          ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/20'
+                          : 'border-[var(--border-primary)] bg-[var(--surface-secondary)]'
+                      }`}
+                    >
+                      {a.hex && <span className="w-3 h-3 rounded-full" style={{ background: a.hex }} />}
+                      {a.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-[var(--text-secondary)]">Custom HEX Accent:</span>
+              <input
+                type="color"
+                value={prefs.accentColor || activeTheme.accentPrimary}
+                onChange={(e) => updatePref('accentColor', e.target.value)}
+                className="w-10 h-8 rounded-lg cursor-pointer bg-transparent border-0"
+              />
+              <span className="font-mono text-xs">{prefs.accentColor || activeTheme.accentPrimary}</span>
+            </div>
+
+            <div className="space-y-2">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">Background Style</span>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: 'liquid', label: 'Liquid Glass' },
+                  { id: 'aurora', label: 'Aurora' },
+                  { id: 'ambient', label: 'Ambient Glow' },
+                  { id: 'gradient', label: 'Gradient' },
+                  { id: 'solid', label: 'Solid' },
+                ].map((bg) => {
+                  const active = prefs.backgroundStyle === bg.id;
+                  return (
+                    <button
+                      key={bg.id}
+                      type="button"
+                      onClick={() => updatePref('backgroundStyle', bg.id)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                        active
+                          ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/20 text-[var(--text-primary)]'
+                          : 'border-[var(--border-primary)] bg-[var(--surface-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {bg.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </LiquidGlassCard>
+
+          <LiquidGlassCard className="space-y-4">
+            <h3 className="text-base font-bold">Surface Geometry, Typography & Motion</h3>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <GlassSelect label="Glass Intensity" value={prefs.glassIntensity} onChange={(e) => updatePref('glassIntensity', e.target.value)}>
+                <option value="subtle">Subtle</option>
+                <option value="medium">Medium</option>
+                <option value="strong">Strong</option>
+              </GlassSelect>
+              <GlassSelect label="Glass Blur" value={prefs.glassBlur} onChange={(e) => updatePref('glassBlur', e.target.value)}>
+                <option value="none">None (0px)</option>
+                <option value="low">Low (6px)</option>
+                <option value="medium">Medium (18px)</option>
+                <option value="high">High (36px)</option>
+              </GlassSelect>
+              <GlassSelect label="Border Radius" value={prefs.borderRadius} onChange={(e) => updatePref('borderRadius', e.target.value)}>
+                <option value="compact">Compact (12px)</option>
+                <option value="rounded">Rounded (16px)</option>
+                <option value="extra">Extra Rounded (22px)</option>
+                <option value="full">Ultra Soft (28px)</option>
+              </GlassSelect>
+              <GlassSelect label="Interface Density" value={prefs.interfaceDensity} onChange={(e) => updatePref('interfaceDensity', e.target.value)}>
+                <option value="compact">Compact</option>
+                <option value="comfortable">Comfortable</option>
+                <option value="spacious">Spacious</option>
+              </GlassSelect>
+              <GlassSelect label="Typography" value={prefs.typography} onChange={(e) => updatePref('typography', e.target.value)}>
+                <option value="default">Default (Inter + Jakarta)</option>
+                <option value="modern">Modern (Plus Jakarta)</option>
+                <option value="professional">Professional (System Sans)</option>
+              </GlassSelect>
+              <GlassSelect label="Animation Mode" value={prefs.animationMode} onChange={(e) => updatePref('animationMode', e.target.value)}>
+                <option value="smooth">Smooth</option>
+                <option value="dynamic">Dynamic</option>
+                <option value="reduced">Reduced Motion</option>
+                <option value="none">None</option>
+              </GlassSelect>
+            </div>
+          </LiquidGlassCard>
+        </div>
+      )}
+
+      {/* TAB 3: SIDEBAR THEME & STYLE */}
+      {tab === 'sidebar' && (
+        <div className="grid lg:grid-cols-3 gap-6">
+          <LiquidGlassCard className="lg:col-span-2 space-y-5">
+            <div>
+              <h3 className="text-base font-bold flex items-center gap-2">
+                <PanelLeft className="w-4 h-4 text-[var(--accent-primary)]" /> Sidebar Theme & Visual Customization
+              </h3>
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                Customize sidebar surface color, frosted opacity, active item highlight, position, and dock mode
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">Sidebar Surface Theme</span>
+              <div className="grid sm:grid-cols-3 gap-2.5">
+                {[
+                  { id: 'match', label: 'Match Active Theme', preview: 'var(--surface-secondary)' },
+                  { id: 'frosted-accent', label: 'Frosted Accent Tint', preview: 'linear-gradient(135deg, rgba(34,211,238,0.28), rgba(99,102,241,0.24))' },
+                  { id: 'obsidian', label: 'Deep Obsidian Rail', preview: 'linear-gradient(180deg, #0B1020, #05070D)' },
+                  { id: 'aurora', label: 'Aurora Glass Wave', preview: 'linear-gradient(160deg, rgba(34,211,238,0.24), rgba(168,85,247,0.28), rgba(52,211,153,0.18))' },
+                  { id: 'emerald', label: 'Emerald Frost', preview: 'linear-gradient(180deg, rgba(6,78,59,0.55), rgba(6,24,20,0.9))' },
+                  { id: 'custom', label: 'Custom Color', preview: prefs.sidebarCustomColor || '#0B1020' },
+                ].map((opt) => {
+                  const active = (prefs.sidebarTheme || 'match') === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => updatePref('sidebarTheme', opt.id)}
+                      className={`p-3 rounded-2xl border text-left transition flex items-center gap-2.5 cursor-pointer ${
+                        active
+                          ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/15'
+                          : 'border-[var(--border-primary)] bg-[var(--surface-secondary)] hover:border-[var(--accent-primary)]/50'
+                      }`}
+                    >
+                      <span
+                        className="w-6 h-6 rounded-lg border border-white/20 shrink-0"
+                        style={{ background: opt.preview }}
+                      />
+                      <span className="text-xs font-semibold truncate">{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {prefs.sidebarTheme === 'custom' && (
+              <div className="p-3.5 rounded-2xl bg-[var(--surface-secondary)] border border-[var(--border-primary)] flex flex-wrap items-center gap-3">
+                <span className="text-xs font-medium text-[var(--text-secondary)]">Custom Sidebar HEX:</span>
+                <input
+                  type="color"
+                  value={prefs.sidebarCustomColor || '#0B1020'}
+                  onChange={(e) => updatePref('sidebarCustomColor', e.target.value)}
+                  className="w-10 h-8 rounded-lg cursor-pointer bg-transparent border-0"
+                />
+                <span className="font-mono text-xs">{prefs.sidebarCustomColor || '#0B1020'}</span>
+              </div>
+            )}
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <GlassSelect label="Sidebar Visual Style" value={prefs.sidebarStyle} onChange={(e) => updatePref('sidebarStyle', e.target.value)}>
+                <option value="glass">Liquid Glass</option>
+                <option value="floating">Floating Dock</option>
+                <option value="solid">Solid Surface</option>
+              </GlassSelect>
+              <GlassSelect label="Active Item Style" value={prefs.sidebarActiveStyle || 'pill-glow'} onChange={(e) => updatePref('sidebarActiveStyle', e.target.value)}>
+                <option value="pill-glow">Glow Pill + Bar</option>
+                <option value="solid-accent">Solid Accent Fill</option>
+                <option value="minimal-dot">Minimal Accent Highlight</option>
+              </GlassSelect>
+              <GlassSelect label="Sidebar Surface Opacity" value={prefs.sidebarGlassOpacity || 'medium'} onChange={(e) => updatePref('sidebarGlassOpacity', e.target.value)}>
+                <option value="subtle">Translucent (68%)</option>
+                <option value="medium">Balanced Glass (82%)</option>
+                <option value="strong">Rich Frosted (94%)</option>
+              </GlassSelect>
+              <GlassSelect label="Sidebar Position" value={prefs.sidebarPosition} onChange={(e) => updatePref('sidebarPosition', e.target.value)}>
+                <option value="left">Left</option>
+                <option value="right">Right</option>
+              </GlassSelect>
+              <GlassSelect
+                label="Sidebar State"
+                value={prefs.sidebarCollapsed ? 'collapsed' : 'expanded'}
+                onChange={(e) => updatePref('sidebarCollapsed', e.target.value === 'collapsed')}
+              >
+                <option value="expanded">Expanded</option>
+                <option value="collapsed">Collapsed (Icon Rail)</option>
+              </GlassSelect>
+              <GlassSelect label="Navigation Icon Style" value={prefs.iconStyle} onChange={(e) => updatePref('iconStyle', e.target.value)}>
+                <option value="outline">Clean Outline</option>
+                <option value="duotone">Accent Tinted</option>
+                <option value="pill">Glass Pill Badge</option>
+              </GlassSelect>
+            </div>
+          </LiquidGlassCard>
+
+          {/* Live Sidebar Mini Preview */}
+          <LiquidGlassCard className="space-y-3">
+            <div className="text-xs font-bold uppercase tracking-wider text-[var(--accent-primary)]">
+              Live Sidebar Summary
+            </div>
+            <div className="p-4 rounded-2xl border border-[var(--border-primary)] bg-[var(--app-background-secondary)] space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-[var(--text-secondary)]">Theme Tone</span>
+                <span className="font-mono text-[var(--accent-primary)]">{prefs.sidebarTheme || 'match'}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-secondary)]">Visual Style</span>
+                <span className="font-mono text-[var(--accent-primary)]">{prefs.sidebarStyle}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-secondary)]">Active Link</span>
+                <span className="font-mono text-[var(--accent-primary)]">{prefs.sidebarActiveStyle || 'pill-glow'}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-secondary)]">Position &amp; Rail</span>
+                <span className="font-mono text-[var(--accent-primary)]">
+                  {prefs.sidebarPosition} • {prefs.sidebarCollapsed ? 'collapsed' : 'expanded'}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-secondary)]">Icon Style</span>
+                <span className="font-mono text-[var(--accent-primary)]">{prefs.iconStyle}</span>
+              </div>
+            </div>
+            <p className="text-[11px] text-[var(--text-secondary)]">
+              Changes apply instantaneously to the desktop sidebar and mobile drawer. Admin &amp; Founder can click &ldquo;Set as Company Default&rdquo; above to save this sidebar look for new users.
+            </p>
+          </LiquidGlassCard>
+        </div>
+      )}
+
+      {/* TAB 4: WORKSPACE & TABLES */}
+      {tab === 'layout' && (
+        <LiquidGlassCard className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <GlassSelect label="Top Navigation Style" value={prefs.topNavStyle} onChange={(e) => updatePref('topNavStyle', e.target.value)}>
+            <option value="glass">Liquid Glass</option>
+            <option value="accent">Accent Specular Border</option>
+            <option value="minimal">Minimal Transparent</option>
+          </GlassSelect>
+          <GlassSelect label="Content Width" value={prefs.contentWidth} onChange={(e) => updatePref('contentWidth', e.target.value)}>
+            <option value="full">Full Fluid Width</option>
+            <option value="boxed">Centered Boxed (Max 1280px)</option>
+          </GlassSelect>
+          <GlassSelect label="Table Row Density" value={prefs.tableDensity} onChange={(e) => updatePref('tableDensity', e.target.value)}>
+            <option value="compact">Compact</option>
+            <option value="comfortable">Comfortable</option>
+            <option value="spacious">Spacious</option>
+          </GlassSelect>
+        </LiquidGlassCard>
+      )}
+
+      {/* Custom Theme Builder Modal */}
+      <GlassModal open={creatorOpen} onClose={() => setCreatorOpen(false)} title="Create Custom STACKYR Theme">
+        <form onSubmit={handleSaveCustom} className="space-y-4">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <GlassInput label="Theme Name" required value={customForm.name} onChange={(e) => setCustomForm({ ...customForm, name: e.target.value })} />
+            <GlassSelect label="Base Mode" value={customForm.mode} onChange={(e) => setCustomForm({ ...customForm, mode: e.target.value })}>
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+            </GlassSelect>
+            <GlassInput label="Background HEX" value={customForm.appBackground} onChange={(e) => setCustomForm({ ...customForm, appBackground: e.target.value })} />
+            <GlassInput label="Primary Accent HEX" value={customForm.accentPrimary} onChange={(e) => setCustomForm({ ...customForm, accentPrimary: e.target.value })} />
+            <GlassInput label="Secondary Accent HEX" value={customForm.accentSecondary} onChange={(e) => setCustomForm({ ...customForm, accentSecondary: e.target.value })} />
+            <GlassInput label="Text Color HEX" value={customForm.textPrimary} onChange={(e) => setCustomForm({ ...customForm, textPrimary: e.target.value })} />
+            <GlassInput label="Glass Surface RGBA" value={customForm.surfacePrimary} onChange={(e) => setCustomForm({ ...customForm, surfacePrimary: e.target.value })} />
+            <GlassInput label="Border RGBA" value={customForm.borderPrimary} onChange={(e) => setCustomForm({ ...customForm, borderPrimary: e.target.value })} />
+          </div>
+          <div className="flex justify-end gap-2">
+            <WaterPillButton variant="ghost" onClick={() => setCreatorOpen(false)}>Cancel</WaterPillButton>
+            <WaterPillButton type="submit">Save & Apply Theme</WaterPillButton>
+          </div>
+        </form>
+      </GlassModal>
+    </div>
+  );
+}

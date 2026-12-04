@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>STACKYR — Master Operating System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background-color: #060913;
+        color: #F8FAFC;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      }
+      .boot-splash {
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        position: relative;
+        overflow: hidden;
+        background: radial-gradient(circle at 20% 20%, rgba(34, 211, 238, 0.14), transparent 45%),
+                    radial-gradient(circle at 80% 75%, rgba(99, 102, 241, 0.16), transparent 48%),
+                    #060913;
+      }
+      .boot-card {
+        width: 100%;
+        max-width: 420px;
+        padding: 36px 32px;
+        border-radius: 24px;
+        text-align: center;
+        background: linear-gradient(165deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 20px 50px -12px rgba(0, 0, 0, 0.6);
+      }
+      .boot-orbit {
+        position: relative;
+        width: 80px;
+        height: 80px;
+        margin: 0 auto 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .boot-ring-1, .boot-ring-2 {
+        position: absolute;
+        border-radius: 9999px;
+      }
+      .boot-ring-1 {
+        inset: 0;
+        border: 2px solid rgba(34, 211, 238, 0.2);
+        border-top-color: #22D3EE;
+        border-right-color: #6366F1;
+        animation: bootSpin 1.15s linear infinite;
+      }
+      .boot-ring-2 {
+        inset: 8px;
+        border: 2px solid transparent;
+        border-bottom-color: #34D399;
+        border-left-color: rgba(34, 211, 238, 0.65);
+        animation: bootSpinRev 1.75s linear infinite;
+      }
+      .boot-badge {
+        width: 44px;
+        height: 44px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 18px;
+        background: linear-gradient(135deg, rgba(34, 211, 238, 0.35), rgba(99, 102, 241, 0.3));
+        border: 1px solid rgba(34, 211, 238, 0.55);
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 6px 20px -4px rgba(34, 211, 238, 0.5);
+      }
+      .boot-title {
+        margin: 0 0 6px;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .boot-sub {
+        margin: 0 0 20px;
+        font-size: 12px;
+        color: #94A3B8;
+      }
+      .boot-bar-track {
+        height: 6px;
+        border-radius: 9999px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .boot-bar-fill {
+        height: 100%;
+        width: 50%;
+        border-radius: 9999px;
+        background: linear-gradient(90deg, transparent, #22D3EE, #6366F1, transparent);
+        animation: bootSweep 1.3s ease-in-out infinite;
+      }
+      @keyframes bootSpin { to { transform: rotate(360deg); } }
+      @keyframes bootSpinRev { to { transform: rotate(-360deg); } }
+      @keyframes bootSweep {
+        0% { transform: translateX(-65%); }
+        50% { transform: translateX(35%); }
+        100% { transform: translateX(135%); }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="boot-splash" role="status" aria-label="Loading STACKYR OS">
+        <div class="boot-card">
+          <div class="boot-orbit">
+            <div class="boot-ring-1"></div>
+            <div class="boot-ring-2"></div>
+            <div class="boot-badge">S</div>
+          </div>
+          <p class="boot-title">Initializing STACKYR OS</p>
+          <p class="boot-sub">Restoring workspace, security session &amp; Liquid Glass theme...</p>
+          <div class="boot-bar-track">
+            <div class="boot-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
