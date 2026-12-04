@@ -1,5 +1,3 @@
-import JSZip from 'jszip';
-
 const TEXT_EXTENSIONS = new Set([
   'js', 'jsx', 'ts', 'tsx', 'mjs', 'cjs',
   'css', 'scss', 'sass', 'less',
@@ -87,6 +85,7 @@ export async function processZipUpload(zipFile, { extractCode = false } = {}) {
   if (zipFile.size > 3.5 * 1024 * 1024) {
     throw new Error('Archive exceeds 3.5 MB browser sandbox limit. Keep packages under 3.5 MB in Phase 1.');
   }
+  const { default: JSZip } = await import('jszip');
   const zip = await JSZip.loadAsync(zipFile);
   const manifest = [];
   const extractedFiles = [];
@@ -217,6 +216,7 @@ export async function downloadLibrarySource(item) {
         },
       ];
 
+  const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   const rootFolder = zip.folder(`${slug}-${item.version || 'v1'}`);
 

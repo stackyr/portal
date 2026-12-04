@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import AuthLayout from '../layouts/AuthLayout';
 import MainLayout from '../layouts/MainLayout';
@@ -7,54 +7,54 @@ import { AppSplashLoader } from '../components/ui/LoadingSkeleton';
 import { PERMISSIONS, ROLES } from '../utils/permissions';
 import { useAuth } from '../contexts/AuthContext';
 
+// Auth
+import LoginPage from '../pages/auth/LoginPage';
+import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
+import TwoFactorPage from '../pages/auth/TwoFactorPage';
+
+// Shared OS
+import PersonalDashboard from '../pages/shared/PersonalDashboard';
+import EmployeeDirectory from '../pages/shared/EmployeeDirectory';
+import EmployeeProfile from '../pages/shared/EmployeeProfile';
+import AttendanceManagement from '../pages/shared/AttendanceManagement';
+import LeaveManagement from '../pages/shared/LeaveManagement';
+import PayrollManagement from '../pages/shared/PayrollManagement';
+import PayoutPortal from '../pages/shared/PayoutPortal';
+import TeamWorkspace from '../pages/shared/TeamWorkspace';
+import WorkspaceDetail from '../pages/shared/WorkspaceDetail';
+import TaskDetails from '../pages/shared/TaskDetails';
+import NotificationCenter from '../pages/shared/NotificationCenter';
+import ApprovalsCenter from '../pages/shared/ApprovalsCenter';
+import ProfileSettings from '../pages/shared/ProfileSettings';
+import CompanySettings from '../pages/shared/CompanySettings';
+import AuditLogs from '../pages/shared/AuditLogs';
+import CompanyDocumentPage from '../pages/shared/CompanyDocumentPage';
+import AppearanceSettingsPage from '../pages/settings/AppearanceSettingsPage';
+
+// STACKYR Web
+import WebDivisionDashboard from '../pages/web/WebDivisionDashboard';
+import ModularLibrary from '../pages/web/ModularLibrary';
+import ComponentPreview from '../pages/web/ComponentPreview';
+import ClientIntakePage from '../pages/web/ClientIntakePage';
+import QuotationBuilderPage from '../pages/web/QuotationBuilderPage';
+import DocumentReviewPage from '../pages/web/DocumentReviewPage';
+import ClientCredentialVaultPage from '../pages/web/ClientCredentialVaultPage';
+
+// STACKYR Apps
+import AppsDivisionDashboard from '../pages/apps/AppsDivisionDashboard';
+import AppManagementStudioPage from '../pages/apps/AppManagementStudioPage';
+import AppDetailsPage from '../pages/apps/AppDetailsPage';
+import ReleasePipelinePage from '../pages/apps/ReleasePipelinePage';
+import ClosedTestingTrackerPage from '../pages/apps/ClosedTestingTrackerPage';
+import AppRevenueStudioPage from '../pages/apps/AppRevenueStudioPage';
+import MarginCalculatorPage from '../pages/apps/MarginCalculatorPage';
+import SquadBonusManagementPage from '../pages/apps/SquadBonusManagementPage';
+import MobileStarterLibraryPage from '../pages/apps/MobileStarterLibraryPage';
+
 function AdaptiveDocLayout() {
   const { user } = useAuth();
   return user ? <MainLayout /> : <AuthLayout />;
 }
-
-// Auth
-const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
-const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage'));
-const TwoFactorPage = lazy(() => import('../pages/auth/TwoFactorPage'));
-
-// Shared OS
-const PersonalDashboard = lazy(() => import('../pages/shared/PersonalDashboard'));
-const EmployeeDirectory = lazy(() => import('../pages/shared/EmployeeDirectory'));
-const EmployeeProfile = lazy(() => import('../pages/shared/EmployeeProfile'));
-const AttendanceManagement = lazy(() => import('../pages/shared/AttendanceManagement'));
-const LeaveManagement = lazy(() => import('../pages/shared/LeaveManagement'));
-const PayrollManagement = lazy(() => import('../pages/shared/PayrollManagement'));
-const PayoutPortal = lazy(() => import('../pages/shared/PayoutPortal'));
-const TeamWorkspace = lazy(() => import('../pages/shared/TeamWorkspace'));
-const WorkspaceDetail = lazy(() => import('../pages/shared/WorkspaceDetail'));
-const TaskDetails = lazy(() => import('../pages/shared/TaskDetails'));
-const NotificationCenter = lazy(() => import('../pages/shared/NotificationCenter'));
-const ApprovalsCenter = lazy(() => import('../pages/shared/ApprovalsCenter'));
-const ProfileSettings = lazy(() => import('../pages/shared/ProfileSettings'));
-const CompanySettings = lazy(() => import('../pages/shared/CompanySettings'));
-const AuditLogs = lazy(() => import('../pages/shared/AuditLogs'));
-const CompanyDocumentPage = lazy(() => import('../pages/shared/CompanyDocumentPage'));
-const AppearanceSettingsPage = lazy(() => import('../pages/settings/AppearanceSettingsPage'));
-
-// STACKYR Web
-const WebDivisionDashboard = lazy(() => import('../pages/web/WebDivisionDashboard'));
-const ModularLibrary = lazy(() => import('../pages/web/ModularLibrary'));
-const ComponentPreview = lazy(() => import('../pages/web/ComponentPreview'));
-const ClientIntakePage = lazy(() => import('../pages/web/ClientIntakePage'));
-const QuotationBuilderPage = lazy(() => import('../pages/web/QuotationBuilderPage'));
-const DocumentReviewPage = lazy(() => import('../pages/web/DocumentReviewPage'));
-const ClientCredentialVaultPage = lazy(() => import('../pages/web/ClientCredentialVaultPage'));
-
-// STACKYR Apps
-const AppsDivisionDashboard = lazy(() => import('../pages/apps/AppsDivisionDashboard'));
-const AppManagementStudioPage = lazy(() => import('../pages/apps/AppManagementStudioPage'));
-const AppDetailsPage = lazy(() => import('../pages/apps/AppDetailsPage'));
-const ReleasePipelinePage = lazy(() => import('../pages/apps/ReleasePipelinePage'));
-const ClosedTestingTrackerPage = lazy(() => import('../pages/apps/ClosedTestingTrackerPage'));
-const AppRevenueStudioPage = lazy(() => import('../pages/apps/AppRevenueStudioPage'));
-const MarginCalculatorPage = lazy(() => import('../pages/apps/MarginCalculatorPage'));
-const SquadBonusManagementPage = lazy(() => import('../pages/apps/SquadBonusManagementPage'));
-const MobileStarterLibraryPage = lazy(() => import('../pages/apps/MobileStarterLibraryPage'));
 
 export default function AppRouter() {
   const { loading } = useAuth();
@@ -69,15 +69,7 @@ export default function AppRouter() {
   }
 
   return (
-    <Suspense
-      fallback={
-        <AppSplashLoader
-          title="Loading STACKYR OS"
-          subtitle="Preparing Liquid Glass workspace modules..."
-        />
-      }
-    >
-      <Routes>
+    <Routes>
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -338,6 +330,5 @@ export default function AppRouter() {
 
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
-    </Suspense>
   );
 }

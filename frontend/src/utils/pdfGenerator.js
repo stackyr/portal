@@ -1,10 +1,10 @@
-import { jsPDF } from 'jspdf';
 import { formatDate, formatINR } from './calculations';
 
 /**
  * Generates and downloads a branded STACKYR PDF Payslip.
  */
-export function generatePayslipPDF({ payout, employee }) {
+export async function generatePayslipPDF({ payout, employee }) {
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
 
   // Cosmic header band
@@ -121,7 +121,8 @@ export function generatePayslipPDF({ payout, employee }) {
 /**
  * Generates and downloads a branded STACKYR Quotation PDF.
  */
-export function generateQuotationPDF({ quotation }) {
+export async function generateQuotationPDF({ quotation }) {
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
 
   doc.setFillColor(6, 9, 19);

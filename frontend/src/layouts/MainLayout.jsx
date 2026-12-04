@@ -1,6 +1,6 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Bell, ClipboardCheck, Layers, LayoutDashboard, Menu, Palette } from 'lucide-react';
 import FloatingOrbs from '../components/glass/FloatingOrbs';
 import TopGlassBar from './TopGlassBar';
@@ -110,18 +110,16 @@ export default function MainLayout() {
 
         <main ref={mainRef} className="flex-1 min-w-0 h-full overflow-y-auto glass-scroll p-5 sm:p-6 lg:p-8 pb-24 lg:pb-10">
           <div className={prefs.contentWidth === 'boxed' ? 'max-w-7xl mx-auto' : 'max-w-[1600px] mx-auto'}>
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={location.pathname}
-                initial={isInstant ? false : { opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.16 }}
-              >
-                <Suspense fallback={<PageLoadingScreen />}>
-                  <Outlet />
-                </Suspense>
-              </motion.div>
-            </AnimatePresence>
+            <motion.div
+              key={location.pathname}
+              initial={isInstant ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.14 }}
+            >
+              <Suspense fallback={<PageLoadingScreen />}>
+                <Outlet />
+              </Suspense>
+            </motion.div>
 
             <footer className="mt-10 pt-5 border-t border-[var(--border-primary)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[var(--text-secondary)]">
               <span>{db.companySettings?.companyName || 'STACKYR Technologies Pvt. Ltd.'}</span>

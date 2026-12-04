@@ -115,9 +115,9 @@ export default function PayoutPortal() {
           <WaterPillButton
             size="sm"
             variant="ghost"
-            onClick={() => {
+            onClick={async () => {
               const emp = db.users.find((u) => u.id === r.staffId);
-              generatePayslipPDF({ payout: r, employee: emp });
+              await generatePayslipPDF({ payout: r, employee: emp });
               toast.success('Payslip Downloaded', `Generated PDF payslip for ${r.employeeName}.`);
             }}
           >

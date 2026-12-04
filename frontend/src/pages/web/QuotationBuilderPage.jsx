@@ -127,8 +127,8 @@ export default function QuotationBuilderPage() {
               <WaterPillButton
                 size="sm"
                 variant="ghost"
-                onClick={() => {
-                  generateQuotationPDF({ quotation: q });
+                onClick={async () => {
+                  await generateQuotationPDF({ quotation: q });
                   toast.success('PDF Downloaded', `Saved ${q.id}.pdf`);
                 }}
               >
