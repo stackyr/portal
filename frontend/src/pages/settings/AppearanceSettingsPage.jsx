@@ -32,6 +32,116 @@ import GlassModal from '../../components/modals/GlassModal';
 import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
 
+const CUSTOM_STARTER_PALETTES = [
+  {
+    id: 'cosmic',
+    label: 'Cosmic Dark',
+    mode: 'dark',
+    appBackground: '#070B19',
+    accentPrimary: '#22D3EE',
+    accentSecondary: '#6366F1',
+    accentEmerald: '#34D399',
+    textPrimary: '#F8FAFC',
+    textSecondary: '#94A3B8',
+    surfacePrimary: 'rgba(255, 255, 255, 0.05)',
+    borderPrimary: 'rgba(255, 255, 255, 0.14)',
+  },
+  {
+    id: 'emerald',
+    label: 'Emerald Vault',
+    mode: 'dark',
+    appBackground: '#04120E',
+    accentPrimary: '#10B981',
+    accentSecondary: '#34D399',
+    accentEmerald: '#22D3EE',
+    textPrimary: '#ECFDF5',
+    textSecondary: '#86EFAC',
+    surfacePrimary: 'rgba(16, 185, 129, 0.06)',
+    borderPrimary: 'rgba(16, 185, 129, 0.22)',
+  },
+  {
+    id: 'royal',
+    label: 'Royal Plum',
+    mode: 'dark',
+    appBackground: '#0E071B',
+    accentPrimary: '#A78BFA',
+    accentSecondary: '#EC4899',
+    accentEmerald: '#34D399',
+    textPrimary: '#F5F3FF',
+    textSecondary: '#C4B5FD',
+    surfacePrimary: 'rgba(167, 139, 250, 0.06)',
+    borderPrimary: 'rgba(167, 139, 250, 0.22)',
+  },
+  {
+    id: 'sand',
+    label: 'Warm Sand',
+    mode: 'light',
+    appBackground: '#FBF7F0',
+    accentPrimary: '#B45309',
+    accentSecondary: '#78350F',
+    accentEmerald: '#047857',
+    textPrimary: '#292524',
+    textSecondary: '#6B5E53',
+    surfacePrimary: 'rgba(255, 252, 246, 0.76)',
+    borderPrimary: 'rgba(120, 53, 15, 0.14)',
+  },
+  {
+    id: 'arctic',
+    label: 'Arctic Sky',
+    mode: 'light',
+    appBackground: '#F0F7FF',
+    accentPrimary: '#0284C7',
+    accentSecondary: '#6366F1',
+    accentEmerald: '#059669',
+    textPrimary: '#0F172A',
+    textSecondary: '#475569',
+    surfacePrimary: 'rgba(255, 255, 255, 0.72)',
+    borderPrimary: 'rgba(2, 132, 199, 0.16)',
+  },
+  {
+    id: 'rose',
+    label: 'Rose Pearl',
+    mode: 'light',
+    appBackground: '#FFF5F7',
+    accentPrimary: '#DB2777',
+    accentSecondary: '#9333EA',
+    accentEmerald: '#059669',
+    textPrimary: '#1F1221',
+    textSecondary: '#6B4C62',
+    surfacePrimary: 'rgba(255, 255, 255, 0.78)',
+    borderPrimary: 'rgba(219, 39, 119, 0.15)',
+  },
+];
+
+function safePickerHex(val, fallback = '#22D3EE') {
+  const s = String(val || '').trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(s)) return s;
+  if (/^#[0-9a-fA-F]{3}$/.test(s)) {
+    return `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}`;
+  }
+  const m = s.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (m) {
+    const toH = (n) => Math.max(0, Math.min(255, Number(n))).toString(16).padStart(2, '0');
+    return `#${toH(m[1])}${toH(m[2])}${toH(m[3])}`;
+  }
+  return fallback;
+}
+
+function extractAlpha(val, fallback = 0.08) {
+  const m = String(val || '').match(/rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*([0-9.]+)\s*\)/i);
+  if (!m) return fallback;
+  const n = Number(m[1]);
+  return Number.isFinite(n) ? Math.max(0.02, Math.min(0.95, n)) : fallback;
+}
+
+function hexToRgba(hex, alpha = 0.08) {
+  const h = safePickerHex(hex, '#FFFFFF').slice(1);
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${Number(alpha).toFixed(2)})`;
+}
+
 export default function AppearanceSettingsPage() {
   const { user } = useAuth();
   const { runAction, service } = useData();
@@ -120,6 +230,7 @@ export default function AppearanceSettingsPage() {
     surfaceSecondary: 'rgba(255, 255, 255, 0.09)',
     accentPrimary: '#22D3EE',
     accentSecondary: '#A855F7',
+    accentEmerald: '#34D399',
     textPrimary: '#F8FAFC',
     textSecondary: '#94A3B8',
     borderPrimary: 'rgba(255, 255, 255, 0.14)',
@@ -792,22 +903,210 @@ export default function AppearanceSettingsPage() {
       )}
 
       {/* Custom Theme Builder Modal */}
-      <GlassModal open={creatorOpen} onClose={() => setCreatorOpen(false)} title="Create Custom STACKYR Theme">
+      <GlassModal
+        open={creatorOpen}
+        onClose={() => setCreatorOpen(false)}
+        title="Create Custom STACKYR Theme"
+        subtitle="Pick a starter palette or customize every HEX & Glass RGBA surface visually"
+        maxWidth="max-w-3xl"
+      >
         <form onSubmit={handleSaveCustom} className="space-y-4">
+          {/* Starter Color Palettes */}
+          <div className="space-y-2">
+            <span className="text-xs font-medium text-[var(--text-secondary)]">Starter Color Palettes</span>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+              {CUSTOM_STARTER_PALETTES.map((pal) => (
+                <button
+                  key={pal.id}
+                  type="button"
+                  onClick={() =>
+                    setCustomForm((prev) => ({
+                      ...prev,
+                      mode: pal.mode,
+                      appBackground: pal.appBackground,
+                      accentPrimary: pal.accentPrimary,
+                      accentSecondary: pal.accentSecondary,
+                      accentEmerald: pal.accentEmerald,
+                      textPrimary: pal.textPrimary,
+                      textSecondary: pal.textSecondary,
+                      surfacePrimary: pal.surfacePrimary,
+                      borderPrimary: pal.borderPrimary,
+                    }))
+                  }
+                  className="p-2 rounded-2xl bg-[var(--surface-secondary)] border border-[var(--border-primary)] hover:border-[var(--accent-primary)] text-left transition space-y-1.5 cursor-pointer"
+                >
+                  <div className="flex items-center gap-1">
+                    <span className="w-3.5 h-3.5 rounded-full border border-white/20" style={{ background: pal.appBackground }} />
+                    <span className="w-3.5 h-3.5 rounded-full border border-white/20" style={{ background: pal.accentPrimary }} />
+                    <span className="w-3.5 h-3.5 rounded-full border border-white/20" style={{ background: pal.accentSecondary }} />
+                    <span className="w-3.5 h-3.5 rounded-full border border-white/20" style={{ background: pal.accentEmerald }} />
+                  </div>
+                  <div className="text-[11px] font-semibold text-[var(--text-primary)] truncate">{pal.label}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Live Mini Theme Preview */}
+          <div
+            className="p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3"
+            style={{
+              background: customForm.appBackground,
+              borderColor: customForm.borderPrimary,
+              color: customForm.textPrimary,
+            }}
+          >
+            <div
+              className="px-3.5 py-2.5 rounded-xl border flex-1 min-w-[200px]"
+              style={{
+                background: customForm.surfacePrimary,
+                borderColor: customForm.borderPrimary,
+              }}
+            >
+              <div className="text-xs font-bold">{customForm.name || 'Custom Theme'} Preview</div>
+              <div className="text-[11px]" style={{ color: customForm.textSecondary }}>
+                Live contrast &amp; accent swatch verification
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span
+                className="px-2.5 py-1 rounded-full text-[11px] font-bold"
+                style={{
+                  background: customForm.accentPrimary,
+                  color: customForm.mode === 'light' ? '#FFFFFF' : '#060913',
+                }}
+              >
+                Primary
+              </span>
+              <span
+                className="px-2.5 py-1 rounded-full text-[11px] font-bold"
+                style={{
+                  background: customForm.accentSecondary,
+                  color: '#FFFFFF',
+                }}
+              >
+                Secondary
+              </span>
+              <span
+                className="px-2.5 py-1 rounded-full text-[11px] font-bold"
+                style={{
+                  background: customForm.accentEmerald || '#34D399',
+                  color: '#060913',
+                }}
+              >
+                Success
+              </span>
+            </div>
+          </div>
+
           <div className="grid sm:grid-cols-2 gap-3">
             <GlassInput label="Theme Name" required value={customForm.name} onChange={(e) => setCustomForm({ ...customForm, name: e.target.value })} />
-            <GlassSelect label="Base Mode" value={customForm.mode} onChange={(e) => setCustomForm({ ...customForm, mode: e.target.value })}>
+            <GlassSelect
+              label="Base Mode"
+              value={customForm.mode}
+              onChange={(e) => {
+                const nextMode = e.target.value;
+                setCustomForm((prev) => ({
+                  ...prev,
+                  mode: nextMode,
+                  ...(nextMode === 'light' && prev.appBackground.startsWith('#0')
+                    ? {
+                        appBackground: '#FBF7F0',
+                        textPrimary: '#1E293B',
+                        textSecondary: '#475569',
+                        surfacePrimary: 'rgba(255, 255, 255, 0.72)',
+                        borderPrimary: 'rgba(15, 23, 42, 0.14)',
+                      }
+                    : nextMode === 'dark' && prev.appBackground.toUpperCase().startsWith('#F')
+                    ? {
+                        appBackground: '#070B19',
+                        textPrimary: '#F8FAFC',
+                        textSecondary: '#94A3B8',
+                        surfacePrimary: 'rgba(255, 255, 255, 0.05)',
+                        borderPrimary: 'rgba(255, 255, 255, 0.14)',
+                      }
+                    : {}),
+                }));
+              }}
+            >
               <option value="dark">Dark</option>
               <option value="light">Light</option>
             </GlassSelect>
-            <GlassInput label="Background HEX" value={customForm.appBackground} onChange={(e) => setCustomForm({ ...customForm, appBackground: e.target.value })} />
-            <GlassInput label="Primary Accent HEX" value={customForm.accentPrimary} onChange={(e) => setCustomForm({ ...customForm, accentPrimary: e.target.value })} />
-            <GlassInput label="Secondary Accent HEX" value={customForm.accentSecondary} onChange={(e) => setCustomForm({ ...customForm, accentSecondary: e.target.value })} />
-            <GlassInput label="Text Color HEX" value={customForm.textPrimary} onChange={(e) => setCustomForm({ ...customForm, textPrimary: e.target.value })} />
-            <GlassInput label="Glass Surface RGBA" value={customForm.surfacePrimary} onChange={(e) => setCustomForm({ ...customForm, surfacePrimary: e.target.value })} />
-            <GlassInput label="Border RGBA" value={customForm.borderPrimary} onChange={(e) => setCustomForm({ ...customForm, borderPrimary: e.target.value })} />
+
+            {[
+              { key: 'appBackground', label: 'Background HEX' },
+              { key: 'accentPrimary', label: 'Primary Accent HEX' },
+              { key: 'accentSecondary', label: 'Secondary Accent HEX' },
+              { key: 'accentEmerald', label: 'Success / Emerald HEX' },
+              { key: 'textPrimary', label: 'Primary Text HEX' },
+              { key: 'textSecondary', label: 'Muted Text HEX' },
+            ].map((field) => (
+              <GlassInput
+                key={field.key}
+                label={field.label}
+                value={customForm[field.key] || ''}
+                onChange={(e) => setCustomForm({ ...customForm, [field.key]: e.target.value })}
+                rightSlot={
+                  <input
+                    type="color"
+                    aria-label={`Pick ${field.label}`}
+                    value={safePickerHex(customForm[field.key], '#22D3EE')}
+                    onChange={(e) => setCustomForm({ ...customForm, [field.key]: e.target.value })}
+                    className="w-7 h-6 rounded-md cursor-pointer bg-transparent border-0"
+                  />
+                }
+              />
+            ))}
+
+            {[
+              { key: 'surfacePrimary', label: 'Glass Surface RGBA', defaultAlpha: 0.06 },
+              { key: 'borderPrimary', label: 'Border RGBA', defaultAlpha: 0.14 },
+            ].map((rgbaField) => {
+              const alpha = extractAlpha(customForm[rgbaField.key], rgbaField.defaultAlpha);
+              const hexColor = safePickerHex(customForm[rgbaField.key], '#FFFFFF');
+              return (
+                <div key={rgbaField.key} className="space-y-1.5">
+                  <GlassInput
+                    label={rgbaField.label}
+                    value={customForm[rgbaField.key]}
+                    onChange={(e) => setCustomForm({ ...customForm, [rgbaField.key]: e.target.value })}
+                    rightSlot={
+                      <input
+                        type="color"
+                        aria-label={`Pick ${rgbaField.label}`}
+                        value={hexColor}
+                        onChange={(e) =>
+                          setCustomForm({
+                            ...customForm,
+                            [rgbaField.key]: hexToRgba(e.target.value, alpha),
+                          })
+                        }
+                        className="w-7 h-6 rounded-md cursor-pointer bg-transparent border-0"
+                      />
+                    }
+                  />
+                  <div className="flex items-center gap-2 px-1">
+                    <span className="text-[10px] text-[var(--text-secondary)]">Opacity: {Math.round(alpha * 100)}%</span>
+                    <input
+                      type="range"
+                      min={0.02}
+                      max={0.95}
+                      step={0.01}
+                      value={alpha}
+                      onChange={(e) =>
+                        setCustomForm({
+                          ...customForm,
+                          [rgbaField.key]: hexToRgba(hexColor, Number(e.target.value)),
+                        })
+                      }
+                      className="flex-1 accent-[var(--accent-primary)] h-1 cursor-pointer"
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-primary)]">
             <WaterPillButton variant="ghost" onClick={() => setCreatorOpen(false)}>Cancel</WaterPillButton>
             <WaterPillButton type="submit">Save & Apply Theme</WaterPillButton>
           </div>
