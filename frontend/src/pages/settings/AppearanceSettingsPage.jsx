@@ -21,7 +21,8 @@ import { useData } from '../../contexts/DataContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useToast } from '../../contexts/ToastContext';
 import { ROLES } from '../../utils/permissions';
-import { ACCENT_PRESETS, validateThemeConfig } from '../../styles/themes';
+import { ACCENT_PRESETS, DEFAULT_APPEARANCE_PREFS, validateThemeConfig } from '../../styles/themes';
+import { apiClient, USE_MOCK_API } from '../../services/api';
 import PageHeader from '../../components/shared/PageHeader';
 import LiquidGlassCard from '../../components/glass/LiquidGlassCard';
 import WaterPillButton from '../../components/glass/WaterPillButton';
@@ -184,35 +185,43 @@ export default function AppearanceSettingsPage() {
   const canSetCompanyDefault = user?.role === ROLES.FOUNDER || user?.role === ROLES.ADMIN;
   const isFetching = useFetchLoading([], 220, false);
 
-  const handleSetOrgDefault = (themeOverride = null) => {
+  const handleSetOrgDefault = async (themeOverride = null) => {
     try {
       const targetTheme = themeOverride || activeTheme;
+      const isCardDefault = Boolean(themeOverride);
       const payload = {
         themeId: targetTheme.id,
-        appearanceMode: themeOverride ? targetTheme.mode || 'dark' : prefs.appearanceMode,
-        accentColor: themeOverride ? null : prefs.accentColor,
-        backgroundStyle: prefs.backgroundStyle,
-        glassIntensity: prefs.glassIntensity,
-        glassBlur: prefs.glassBlur,
-        borderRadius: prefs.borderRadius,
-        interfaceDensity: prefs.interfaceDensity,
-        typography: prefs.typography,
-        animationMode: prefs.animationMode,
-        badgeStyle: prefs.badgeStyle || 'best-match',
-        badgeColors: prefs.badgeColors || {},
-        sidebarTheme: prefs.sidebarTheme,
-        sidebarCustomColor: prefs.sidebarCustomColor,
-        sidebarActiveStyle: prefs.sidebarActiveStyle,
-        sidebarGlassOpacity: prefs.sidebarGlassOpacity,
-        sidebarStyle: prefs.sidebarStyle,
-        sidebarPosition: prefs.sidebarPosition,
-        iconStyle: prefs.iconStyle,
+        customThemeData: targetTheme.category === 'CUSTOM' ? targetTheme : null,
+        appearanceMode: isCardDefault ? targetTheme.mode || 'dark' : prefs.appearanceMode,
+        accentColor: isCardDefault ? null : prefs.accentColor,
+        backgroundStyle: isCardDefault ? DEFAULT_APPEARANCE_PREFS.backgroundStyle : prefs.backgroundStyle,
+        glassIntensity: isCardDefault ? DEFAULT_APPEARANCE_PREFS.glassIntensity : prefs.glassIntensity,
+        glassBlur: isCardDefault ? DEFAULT_APPEARANCE_PREFS.glassBlur : prefs.glassBlur,
+        borderRadius: isCardDefault ? DEFAULT_APPEARANCE_PREFS.borderRadius : prefs.borderRadius,
+        interfaceDensity: isCardDefault ? DEFAULT_APPEARANCE_PREFS.interfaceDensity : prefs.interfaceDensity,
+        typography: isCardDefault ? DEFAULT_APPEARANCE_PREFS.typography : prefs.typography,
+        animationMode: isCardDefault ? DEFAULT_APPEARANCE_PREFS.animationMode : prefs.animationMode,
+        badgeStyle: isCardDefault ? 'best-match' : prefs.badgeStyle || 'best-match',
+        badgeColors: isCardDefault ? DEFAULT_APPEARANCE_PREFS.badgeColors : prefs.badgeColors || {},
+        sidebarTheme: isCardDefault ? 'match' : prefs.sidebarTheme,
+        sidebarCustomColor: isCardDefault ? DEFAULT_APPEARANCE_PREFS.sidebarCustomColor : prefs.sidebarCustomColor,
+        sidebarActiveStyle: isCardDefault ? DEFAULT_APPEARANCE_PREFS.sidebarActiveStyle : prefs.sidebarActiveStyle,
+        sidebarGlassOpacity: isCardDefault ? DEFAULT_APPEARANCE_PREFS.sidebarGlassOpacity : prefs.sidebarGlassOpacity,
+        sidebarStyle: isCardDefault ? DEFAULT_APPEARANCE_PREFS.sidebarStyle : prefs.sidebarStyle,
+        sidebarPosition: isCardDefault ? DEFAULT_APPEARANCE_PREFS.sidebarPosition : prefs.sidebarPosition,
+        iconStyle: isCardDefault ? DEFAULT_APPEARANCE_PREFS.iconStyle : prefs.iconStyle,
       };
-      runAction(service.setCompanyDefaultTheme, user, payload);
-      refreshCompanyDefault();
-      toast.success('Company Default Updated', `"${targetTheme.name}" is now the default theme for first-time users.`);
+      const savedConfig = runAction(service.setCompanyDefaultTheme, user, payload);
+      if (!USE_MOCK_API) {
+        await apiClient.put('/company/default-theme', payload);
+      }
+      refreshCompanyDefault(savedConfig);
+      toast.success(
+        'Company Default Updated',
+        `"${targetTheme.name}" is now the organization default theme. Click "Reset Default" anytime to restore it.`
+      );
     } catch (err) {
-      toast.error('Permission Denied', err.message);
+      toast.error('Permission Denied', err?.response?.data?.error || err.message);
     }
   };
 
@@ -305,9 +314,13 @@ export default function AppearanceSettingsPage() {
             <WaterPillButton
               variant="ghost"
               size="sm"
-              onClick={() => {
-                resetAppearance();
-                toast.info('Appearance Reset', 'Restored organization default appearance.');
+              onClick={async () => {
+                const org = await resetAppearance();
+                const orgTheme = allThemes.find((t) => t.id === org?.themeId) || org?.customThemeData;
+                toast.info(
+                  'Company Default Restored',
+                  `Applied organization default UI (${orgTheme?.name || org?.themeId || 'Cosmic Glass'}).`
+                );
               }}
             >
               <RotateCcw className="w-3.5 h-3.5" /> Reset Default

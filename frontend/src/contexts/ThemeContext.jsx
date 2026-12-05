@@ -4,6 +4,7 @@ import {
   DEFAULT_APPEARANCE_PREFS,
   validateThemeConfig,
 } from '../styles/themes';
+import { apiClient, USE_MOCK_API } from '../services/api';
 import { loadDb } from '../services/mockDb';
 import { useAuth } from './AuthContext';
 
@@ -13,23 +14,44 @@ function getPrefsKey(userId) {
   return `stackyr_theme_prefs_${userId || 'guest'}`;
 }
 
+function mergeOrgDefaultPrefs(org) {
+  if (org && typeof org === 'object') {
+    return { ...DEFAULT_APPEARANCE_PREFS, ...org };
+  }
+  return { ...DEFAULT_APPEARANCE_PREFS };
+}
+
+function mergeCustomThemes(existing = [], orgDefaults = null) {
+  const list = Array.isArray(existing) ? [...existing] : [];
+  const custom = orgDefaults?.customThemeData;
+  if (custom?.id) {
+    const idx = list.findIndex((t) => t.id === custom.id);
+    if (idx >= 0) list[idx] = custom;
+    else list.unshift(custom);
+  }
+  return list;
+}
+
 function getOrgDefaultPrefs() {
   try {
     const db = loadDb();
-    const org = db?.companySettings?.defaultThemeConfig;
-    if (org && typeof org === 'object') {
-      return { ...DEFAULT_APPEARANCE_PREFS, ...org };
-    }
+    return mergeOrgDefaultPrefs(db?.companySettings?.defaultThemeConfig);
   } catch {
-    // fallback
+    return { ...DEFAULT_APPEARANCE_PREFS };
   }
-  return DEFAULT_APPEARANCE_PREFS;
 }
 
 export function ThemeProvider({ children }) {
   const { user } = useAuth();
   const [companyDefaultConfig, setCompanyDefaultConfig] = useState(() => getOrgDefaultPrefs());
-  const [prefs, setPrefs] = useState(() => getOrgDefaultPrefs());
+  const [prefs, setPrefs] = useState(() => {
+    const orgDefaults = getOrgDefaultPrefs();
+    return {
+      ...orgDefaults,
+      customThemes: mergeCustomThemes(orgDefaults.customThemes, orgDefaults),
+      _followingCompanyDefault: true,
+    };
+  });
   const [systemPrefersDark, setSystemPrefersDark] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia
       ? window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -45,27 +67,6 @@ export function ThemeProvider({ children }) {
     return () => mq.removeEventListener('change', handler);
   }, []);
 
-  // Load user-specific preferences (fallback to Admin/Founder company default for first-time open)
-  useEffect(() => {
-    const orgDefaults = getOrgDefaultPrefs();
-    setCompanyDefaultConfig(orgDefaults);
-    try {
-      const raw = localStorage.getItem(getPrefsKey(user?.id));
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        setPrefs({ ...orgDefaults, ...parsed });
-      } else {
-        setPrefs(orgDefaults);
-      }
-    } catch {
-      setPrefs(orgDefaults);
-    }
-  }, [user?.id]);
-
-  const refreshCompanyDefault = useCallback(() => {
-    setCompanyDefaultConfig(getOrgDefaultPrefs());
-  }, []);
-
   const persistPrefs = useCallback(
     (next) => {
       setPrefs(next);
@@ -74,6 +75,97 @@ export function ThemeProvider({ children }) {
       } catch (e) {
         console.warn('Could not persist theme prefs', e);
       }
+    },
+    [user?.id]
+  );
+
+  const fetchCompanyDefault = useCallback(async () => {
+    let orgDefaults = getOrgDefaultPrefs();
+    if (!USE_MOCK_API) {
+      try {
+        const res = await apiClient.get('/company/public-config');
+        const remoteOrg = res?.data?.data?.defaultThemeConfig;
+        if (remoteOrg && typeof remoteOrg === 'object') {
+          orgDefaults = mergeOrgDefaultPrefs(remoteOrg);
+        }
+      } catch {
+        // fallback to local org default if offline
+      }
+    }
+    setCompanyDefaultConfig(orgDefaults);
+    return orgDefaults;
+  }, []);
+
+  // Load user-specific preferences or apply fetched Admin/Founder company default
+  useEffect(() => {
+    let active = true;
+    const applyLoadedPrefs = (orgDefaults) => {
+      if (!active) return;
+      try {
+        const raw = localStorage.getItem(getPrefsKey(user?.id));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed._followingCompanyDefault) {
+            setPrefs({
+              ...orgDefaults,
+              favorites: parsed.favorites || orgDefaults.favorites,
+              customThemes: mergeCustomThemes(parsed.customThemes, orgDefaults),
+              _followingCompanyDefault: true,
+            });
+          } else {
+            setPrefs({
+              ...orgDefaults,
+              ...parsed,
+              customThemes: mergeCustomThemes(parsed.customThemes, orgDefaults),
+              _followingCompanyDefault: false,
+            });
+          }
+          return;
+        }
+      } catch {
+        // ignore storage errors
+      }
+      setPrefs({
+        ...orgDefaults,
+        customThemes: mergeCustomThemes(orgDefaults.customThemes, orgDefaults),
+        _followingCompanyDefault: true,
+      });
+    };
+
+    const localOrg = getOrgDefaultPrefs();
+    setCompanyDefaultConfig(localOrg);
+    applyLoadedPrefs(localOrg);
+
+    if (!USE_MOCK_API) {
+      fetchCompanyDefault().then((remoteOrg) => {
+        applyLoadedPrefs(remoteOrg);
+      });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id, fetchCompanyDefault]);
+
+  const refreshCompanyDefault = useCallback(
+    (explicitOrg = null) => {
+      const orgDefaults = explicitOrg ? mergeOrgDefaultPrefs(explicitOrg) : getOrgDefaultPrefs();
+      setCompanyDefaultConfig(orgDefaults);
+      setPrefs((prev) => {
+        if (!prev?._followingCompanyDefault) return prev;
+        const next = {
+          ...orgDefaults,
+          favorites: prev.favorites || orgDefaults.favorites,
+          customThemes: mergeCustomThemes(prev.customThemes, orgDefaults),
+          _followingCompanyDefault: true,
+        };
+        try {
+          localStorage.setItem(getPrefsKey(user?.id), JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
     },
     [user?.id]
   );
@@ -227,6 +319,7 @@ export function ThemeProvider({ children }) {
         themeId,
         appearanceMode: target.mode || prefs.appearanceMode,
         recentlyUsed: nextRecent,
+        _followingCompanyDefault: false,
       });
     },
     [allThemes, prefs, persistPrefs]
@@ -234,14 +327,14 @@ export function ThemeProvider({ children }) {
 
   const updatePref = useCallback(
     (key, value) => {
-      persistPrefs({ ...prefs, [key]: value });
+      persistPrefs({ ...prefs, [key]: value, _followingCompanyDefault: false });
     },
     [prefs, persistPrefs]
   );
 
   const updateMultiplePrefs = useCallback(
     (updates) => {
-      persistPrefs({ ...prefs, ...updates });
+      persistPrefs({ ...prefs, ...updates, _followingCompanyDefault: false });
     },
     [prefs, persistPrefs]
   );
@@ -282,6 +375,7 @@ export function ThemeProvider({ children }) {
         customThemes,
         themeId: id,
         appearanceMode: fullTheme.mode,
+        _followingCompanyDefault: false,
       });
       return fullTheme;
     },
@@ -310,10 +404,18 @@ export function ThemeProvider({ children }) {
     [allThemes, saveCustomTheme]
   );
 
-  const resetAppearance = useCallback(() => {
-    const orgDefaults = getOrgDefaultPrefs();
-    persistPrefs({ ...orgDefaults, customThemes: prefs.customThemes || [] });
-  }, [persistPrefs, prefs.customThemes]);
+  const resetAppearance = useCallback(async () => {
+    const orgDefaults = await fetchCompanyDefault();
+    const mergedCustomThemes = mergeCustomThemes(prefs.customThemes, orgDefaults);
+    persistPrefs({
+      ...DEFAULT_APPEARANCE_PREFS,
+      ...orgDefaults,
+      favorites: prefs.favorites || orgDefaults.favorites || DEFAULT_APPEARANCE_PREFS.favorites,
+      customThemes: mergedCustomThemes,
+      _followingCompanyDefault: true,
+    });
+    return orgDefaults;
+  }, [fetchCompanyDefault, persistPrefs, prefs.customThemes, prefs.favorites]);
 
   const toggleWidgetVisibility = useCallback(
     (widgetId) => {
@@ -343,6 +445,7 @@ export function ThemeProvider({ children }) {
         prefs,
         companyDefaultConfig,
         refreshCompanyDefault,
+        fetchCompanyDefault,
         allThemes,
         activeTheme,
         effectiveMode,
