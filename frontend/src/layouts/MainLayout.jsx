@@ -17,8 +17,8 @@ const PULL_THRESHOLD = 54;
 export default function MainLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const { prefs } = useTheme();
-  const { user, refreshCurrentUser } = useAuth();
-  const { db, isFetching, refresh } = useData();
+  const { user } = useAuth();
+  const { db, isFetching } = useData();
   const { division } = useDivision();
   const location = useLocation();
   const mainRef = useRef(null);
@@ -61,7 +61,7 @@ export default function MainLayout() {
     }
   };
 
-  const handleTouchEnd = async () => {
+  const handleTouchEnd = () => {
     if (!pullArmedRef.current) return;
     pullArmedRef.current = false;
     if (pullDistance >= PULL_THRESHOLD && !pullRefreshing) {
@@ -70,12 +70,9 @@ export default function MainLayout() {
       try {
         navigator.vibrate?.(12);
       } catch {}
-      try {
-        await Promise.all([refresh(true), refreshCurrentUser()]);
-      } finally {
-        setPullRefreshing(false);
-        setPullDistance(0);
-      }
+      setTimeout(() => {
+        window.location.reload();
+      }, 120);
       return;
     }
     setPullDistance(0);
@@ -114,7 +111,7 @@ export default function MainLayout() {
                 {pullRefreshing ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 text-[var(--accent-primary)] animate-spin" />
-                    <span>Refreshing workspace...</span>
+                    <span>Reloading workspace...</span>
                   </>
                 ) : pullDistance >= PULL_THRESHOLD ? (
                   <>
