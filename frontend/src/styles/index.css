@@ -332,8 +332,7 @@ code, pre, .font-mono {
 }
 
 .glass-scroll {
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+  overscroll-behavior: auto;
   -webkit-overflow-scrolling: touch;
 }
 

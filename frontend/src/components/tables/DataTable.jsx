@@ -94,7 +94,7 @@ export default function DataTable({
         <EmptyState title={emptyTitle} description={emptyDescription} />
       ) : (
         <div className="liquid-glass overflow-hidden">
-          <div className="overflow-x-auto glass-scroll">
+          <div className="overflow-x-auto overscroll-y-auto glass-scroll">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-white/[0.025] border-b border-[var(--border-primary)] text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
