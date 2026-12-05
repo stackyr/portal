@@ -43,8 +43,10 @@ export function AppSplashLoader({
       role="status"
       aria-label={title}
       className={`${
-        fullScreen ? 'min-h-[100dvh]' : 'min-h-[60vh]'
-      } relative flex flex-col items-center justify-center p-6 overflow-hidden`}
+        fullScreen
+          ? 'fixed inset-0 z-50 h-[100dvh] w-full overflow-hidden overscroll-none touch-none'
+          : 'min-h-[60vh] relative overflow-hidden'
+      } flex flex-col items-center justify-center p-6`}
       style={
         fullScreen
           ? {
