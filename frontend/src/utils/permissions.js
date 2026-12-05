@@ -230,6 +230,9 @@ export function canAccessApprovalsHub(user, workspaces = []) {
 
 export function isNotificationForUser(ntf, user, activeDivision = 'ALL') {
   if (!ntf || !user) return false;
+  if (Array.isArray(ntf.dismissedByUserIds) && ntf.dismissedByUserIds.includes(user.id)) {
+    return false;
+  }
   const activeDivMatch =
     activeDivision === 'ALL' || !ntf.division || ntf.division === 'ALL' || ntf.division === activeDivision;
   if (!activeDivMatch) return false;

@@ -25,7 +25,7 @@ const workspaceSchema = new mongoose.Schema(
       default: 'ACTIVE_DEVELOPMENT',
     },
     teamLeaderId: { type: String, ref: 'User', required: true },
-    memberIds: { type: [{ type: String, ref: 'User' }], default: [] },
+    memberIds: { type: [{ type: String, ref: 'User' }], default: [], index: true },
     roleAssignments: { type: mongoose.Schema.Types.Mixed, default: {} },
     startDate: { type: String, default: () => new Date().toISOString().slice(0, 10) },
     deadline: { type: String, default: '' },

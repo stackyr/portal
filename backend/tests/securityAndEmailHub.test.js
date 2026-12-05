@@ -383,4 +383,74 @@ describe('Security Hardening, Email Notification Hub & Password OTP + 2FA Suite'
     );
     expect((await newEmailLogin.get('/api/v1/auth/me')).body.data.user.email).toBe('founder@stackyr.bond');
   });
+
+  it('blocks mass assignment privilege escalation, notification IDOR, NoSQL operator queries, storage snooping, and CSRF origins', async () => {
+    await seedDatabase({ force: true, mode: 'demo' });
+
+    const founderSeed = INITIAL_USERS.find((u) => u.role === 'FOUNDER');
+    const founder = await loginAs(
+      'aarav@stackyr.io',
+      'password123',
+      authenticator.generate(founderSeed.totpSecret)
+    );
+    const staff = await loginAs('ananya@stackyr.io');
+
+    // 1. C1: STAFF cannot escalate own permissions, assignedDivisions, or status via PATCH /employees/:id
+    const privTry = await staff
+      .patch('/api/v1/employees/usr_staff_web')
+      .send({ permissions: ['VAULT_UNLOCK', 'SETTINGS_COMPANY', 'PAYROLL_APPROVE'] });
+    expect(privTry.status).toBe(403);
+
+    const statusTry = await staff
+      .patch('/api/v1/employees/usr_staff_web')
+      .send({ assignedDivisions: ['WEB', 'APPS'], status: 'ACTIVE' });
+    expect(statusTry.status).toBe(403);
+
+    // 2. C2: STAFF cannot read/delete Founder-only notification (IDOR)
+    const founderOnlyNtf = await Notification.create({
+      _id: 'ntf_founder_secret',
+      recipientRoles: ['FOUNDER'],
+      recipientUserIds: ['usr_founder'],
+      division: 'ALL',
+      category: 'SECURITY',
+      type: 'VAULT_REVEAL_DENIED',
+      title: 'Founder Security Alert',
+      message: 'Confidential alert',
+    });
+
+    const delTry = await staff.delete(`/api/v1/notifications/${founderOnlyNtf.id}`);
+    expect(delTry.status).toBe(403);
+    const readTry = await staff.patch(`/api/v1/notifications/${founderOnlyNtf.id}/read`);
+    expect(readTry.status).toBe(403);
+    expect(await Notification.findById(founderOnlyNtf.id)).not.toBeNull();
+
+    // 3. H1: Company settings strips unwhitelisted emailSettings mutation & rejects out-of-range fields
+    await founder
+      .put('/api/v1/company/settings')
+      .send({ emailSettings: { smtpPassEncrypted: 'tampered' } });
+    const savedCompany = await CompanySettings.findById('global').lean();
+    expect(savedCompany.emailSettings?.smtpPassEncrypted).not.toBe('tampered');
+
+    const invalidTax = await founder
+      .put('/api/v1/company/settings')
+      .send({ defaultTaxPercent: 999 });
+    expect(invalidTax.status).toBe(400);
+
+    // 4. H2: Unauthorized staff cannot fetch arbitrary keys via /api/v1/storage/:key
+    const storageTry = await staff.get('/api/v1/storage/confidential-client-doc.pdf');
+    expect(storageTry.status).toBe(403);
+
+    // 5. H3: NoSQL operator injection in query params rejected (400)
+    const auditInject = await founder.get('/api/v1/audit-logs?action[$ne]=USER_LOGIN');
+    expect(auditInject.status).toBe(400);
+    const taskInject = await staff.get('/api/v1/tasks?workspaceId[$ne]=none');
+    expect(taskInject.status).toBe(400);
+
+    // 6. M1: Cross-origin POST from untrusted Origin rejected (403)
+    const csrfTry = await founder
+      .post('/api/v1/leaves')
+      .set('Origin', 'https://evil-attacker.example')
+      .send({ type: 'CASUAL', fromDate: '2026-12-20', toDate: '2026-12-21', reason: 'CSRF' });
+    expect(csrfTry.status).toBe(403);
+  });
 });

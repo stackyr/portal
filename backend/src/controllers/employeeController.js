@@ -134,26 +134,60 @@ export const updateEmployee = asyncHandler(async (req, res) => {
   const targetDoc = await User.findById(id);
   if (!targetDoc) throw new ApiError(404, 'Employee not found.');
 
-  const updates = { ...req.body };
+  const body = req.body || {};
 
-  if (updates.baseSalary !== undefined && !hasPermission(req.user, PERMISSIONS.SALARY_MANAGE)) {
+  if (body.baseSalary !== undefined && !hasPermission(req.user, PERMISSIONS.SALARY_MANAGE)) {
     throw new ApiError(403, 'Only HR or Founder can modify employee compensation.');
   }
-  if (updates.role !== undefined && req.user.role !== ROLES.FOUNDER) {
+  if (body.role !== undefined && req.user.role !== ROLES.FOUNDER) {
     throw new ApiError(403, 'Only Founder can change employee roles.');
   }
+  if (body.permissions !== undefined && req.user.role !== ROLES.FOUNDER) {
+    throw new ApiError(403, 'Only Founder can modify custom employee permissions.');
+  }
+  if (
+    !isManage &&
+    (body.status !== undefined ||
+      body.division !== undefined ||
+      body.assignedDivisions !== undefined ||
+      body.designation !== undefined)
+  ) {
+    throw new ApiError(403, 'Only HR, Admin, or Founder can update employment status or division.');
+  }
+  if (targetDoc.role === ROLES.FOUNDER && req.user.role !== ROLES.FOUNDER && body.status !== undefined) {
+    throw new ApiError(403, 'Only Founder can change the Founder account status.');
+  }
 
-  // Never allow client overwrite of auth hashes or OTP/token internals through profile endpoint
-  delete updates.passwordHash;
-  delete updates.totpSecretEncrypted;
-  delete updates.password;
-  delete updates.tokenVersion;
-  delete updates.passwordChangeCodeHash;
-  delete updates.passwordChangeCodeExpiresAt;
-  delete updates.passwordChangeAttempts;
-  delete updates.passwordResetTokenHash;
-  delete updates.passwordResetExpiresAt;
-  delete updates.passwordResetAttempts;
+  const selfEditable = ['name', 'phone', 'profileImage', 'twoFactorEnabled'];
+  const manageEditable = ['designation', 'division', 'assignedDivisions', 'status'];
+  const updates = {};
+
+  for (const key of selfEditable) {
+    if (body[key] !== undefined) updates[key] = body[key];
+  }
+  if (isManage) {
+    for (const key of manageEditable) {
+      if (body[key] !== undefined) updates[key] = body[key];
+    }
+  }
+  if (hasPermission(req.user, PERMISSIONS.SALARY_MANAGE) && body.baseSalary !== undefined) {
+    updates.baseSalary = Number(body.baseSalary);
+  }
+  if (req.user.role === ROLES.FOUNDER) {
+    if (body.role !== undefined) updates.role = body.role;
+    if (body.permissions !== undefined) updates.permissions = body.permissions;
+  }
+  if (body.email !== undefined) {
+    updates.email = body.email;
+  }
+
+  const resultingRole = updates.role || targetDoc.role;
+  if (
+    updates.twoFactorEnabled === false &&
+    (resultingRole === ROLES.FOUNDER || resultingRole === ROLES.PAYOUT)
+  ) {
+    throw new ApiError(400, 'TOTP 2FA cannot be disabled for Founder or Payout roles.');
+  }
 
   const prevRole = targetDoc.role;
   const prevName = targetDoc.name;

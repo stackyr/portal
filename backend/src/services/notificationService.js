@@ -1,3 +1,5 @@
+import { waitUntil } from '@vercel/functions';
+import { env } from '../config/env.js';
 import { Notification, User } from '../models/index.js';
 import { canAccessDivision } from '../utils/permissions.js';
 import { uid } from '../utils/uid.js';
@@ -46,57 +48,67 @@ export async function pushNotification({
   });
 
   if (sendEmail) {
-    try {
-      const cfg = await getEffectiveEmailConfig();
-      const prefKey = resolveAlertPreferenceKey(type, category);
-      if (cfg.enabled && cfg.portalAlerts?.[prefKey] !== false) {
-        const activeUsers = await User.find({
-          status: { $nin: ['SUSPENDED', 'INACTIVE'] },
-        })
-          .select('_id email role division assignedDivisions')
-          .lean();
-
-        const targetEmails = activeUsers
-          .filter((u) => {
-            if (!u.email) return false;
-            const userIdMatch = cleanUsers.includes(String(u._id));
-            const roleMatch =
-              Array.isArray(recipientRoles) &&
-              recipientRoles.includes(u.role) &&
-              canAccessDivision(u, division);
-            return userIdMatch || roleMatch;
+    const dispatchEmailTask = async () => {
+      try {
+        const cfg = await getEffectiveEmailConfig();
+        const prefKey = resolveAlertPreferenceKey(type, category);
+        if (cfg.enabled && cfg.portalAlerts?.[prefKey] !== false) {
+          const activeUsers = await User.find({
+            status: { $nin: ['SUSPENDED', 'INACTIVE'] },
           })
-          .map((u) => u.email);
+            .select('_id email role division assignedDivisions')
+            .lean();
 
-        if (targetEmails.length > 0) {
-          const priority =
-            emailPriority ||
-            (/SECURITY|REJECT|DENIED|HOLD|FAILED/.test(String(type || '').toUpperCase())
-              ? 'HIGH'
-              : 'NORMAL');
+          const targetEmails = activeUsers
+            .filter((u) => {
+              if (!u.email) return false;
+              const userIdMatch = cleanUsers.includes(String(u._id));
+              const roleMatch =
+                Array.isArray(recipientRoles) &&
+                recipientRoles.includes(u.role) &&
+                canAccessDivision(u, division);
+              return userIdMatch || roleMatch;
+            })
+            .map((u) => u.email);
 
-          await sendPortalEmail({
-            to: targetEmails,
-            subject: `[STACKYR] ${title}`,
-            headline: title,
-            badgeText: category || 'PORTAL ALERT',
-            templateKey: type || 'PORTAL_NOTIFICATION',
-            category,
-            priority,
-            bodyText: message,
-            highlights: [
-              { label: 'Event Type', value: type || category },
-              { label: 'Division Scope', value: division || 'ALL' },
-              { label: 'Timestamp', value: new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC' },
-            ],
-            ctaLabel: link ? 'View Details in Portal' : 'Open STACKYR OS',
-            ctaPath: link || '/notifications',
-            metadataSummary: `Portal notification ${type} (${division})`,
-          });
+          if (targetEmails.length > 0) {
+            const priority =
+              emailPriority ||
+              (/SECURITY|REJECT|DENIED|HOLD|FAILED/.test(String(type || '').toUpperCase())
+                ? 'HIGH'
+                : 'NORMAL');
+
+            await sendPortalEmail({
+              to: targetEmails,
+              subject: `[STACKYR] ${title}`,
+              headline: title,
+              badgeText: category || 'PORTAL ALERT',
+              templateKey: type || 'PORTAL_NOTIFICATION',
+              category,
+              priority,
+              bodyText: message,
+              highlights: [
+                { label: 'Event Type', value: type || category },
+                { label: 'Division Scope', value: division || 'ALL' },
+                { label: 'Timestamp', value: new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC' },
+              ],
+              ctaLabel: link ? 'View Details in Portal' : 'Open STACKYR OS',
+              ctaPath: link || '/notifications',
+              metadataSummary: `Portal notification ${type} (${division})`,
+            });
+          }
         }
+      } catch {
+        // Never block business transactions due to email transport issues
       }
-    } catch {
-      // Never block business transactions due to email transport issues
+    };
+
+    if (env.isTest) {
+      await dispatchEmailTask();
+    } else if (env.isVercel) {
+      waitUntil(dispatchEmailTask());
+    } else {
+      void dispatchEmailTask();
     }
   }
 

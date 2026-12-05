@@ -14,7 +14,16 @@ import { PERMISSIONS } from '../utils/permissions.js';
 const router = Router();
 router.use(authenticate);
 
-router.get('/', requirePermission(PERMISSIONS.WORKSPACE_READ), listTasks);
+router.get(
+  '/',
+  requirePermission(PERMISSIONS.WORKSPACE_READ),
+  validate({
+    query: z.object({
+      workspaceId: z.string().max(100).optional(),
+    }),
+  }),
+  listTasks
+);
 
 router.post(
   '/',

@@ -206,8 +206,9 @@ async function createNodemailerTransport(cfg) {
         user: cfg.smtpUser,
         pass: cfg.smtpPass,
       },
-      connectionTimeout: 10000,
-      greetingTimeout: 10000,
+      connectionTimeout: 5000,
+      greetingTimeout: 5000,
+      socketTimeout: 7000,
     });
     return {
       transporter,

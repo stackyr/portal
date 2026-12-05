@@ -33,6 +33,17 @@ export function createApp() {
   app.use(cors(corsOptions));
   app.options('*', cors(corsOptions));
 
+  // Cross-site state-mutation Origin enforcement (CSRF defense-in-depth alongside SameSite/CORS)
+  app.use((req, res, next) => {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+      const origin = req.headers.origin;
+      if (origin && !env.corsOrigins.includes(origin)) {
+        return res.status(403).json({ error: 'Blocked cross-origin mutation attempt.' });
+      }
+    }
+    return next();
+  });
+
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
   app.use(cookieParser());

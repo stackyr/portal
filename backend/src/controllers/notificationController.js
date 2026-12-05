@@ -1,5 +1,6 @@
+import { ApiError } from '../middleware/errorHandler.js';
 import { Notification } from '../models/index.js';
-import { isNotificationForUser } from '../utils/permissions.js';
+import { isNotificationForUser, ROLES } from '../utils/permissions.js';
 import { asyncHandler } from '../utils/uid.js';
 
 export const listNotifications = asyncHandler(async (req, res) => {
@@ -13,14 +14,17 @@ export const listNotifications = asyncHandler(async (req, res) => {
 
 export const markNotificationRead = asyncHandler(async (req, res) => {
   const ntf = await Notification.findById(req.params.id);
-  if (ntf) {
-    ntf.isRead = true;
-    if (!ntf.readByUserIds.includes(req.user.id)) {
-      ntf.readByUserIds.push(req.user.id);
-    }
-    await ntf.save();
+  if (!ntf) throw new ApiError(404, 'Notification not found.');
+  if (!isNotificationForUser(ntf.toJSON(), req.user, 'ALL')) {
+    throw new ApiError(403, 'Access denied to this notification.');
   }
-  return res.json({ data: ntf ? ntf.toJSON() : null, message: 'Notification marked read.' });
+
+  ntf.isRead = true;
+  if (!ntf.readByUserIds.includes(req.user.id)) {
+    ntf.readByUserIds.push(req.user.id);
+  }
+  await ntf.save();
+  return res.json({ data: ntf.toJSON(), message: 'Notification marked read.' });
 });
 
 export const markAllNotificationsRead = asyncHandler(async (req, res) => {
@@ -43,6 +47,22 @@ export const markAllNotificationsRead = asyncHandler(async (req, res) => {
 });
 
 export const deleteNotification = asyncHandler(async (req, res) => {
-  await Notification.deleteOne({ _id: req.params.id });
-  return res.json({ data: { id: req.params.id }, message: 'Notification deleted.' });
+  const ntf = await Notification.findById(req.params.id);
+  if (!ntf) {
+    return res.json({ data: { id: req.params.id }, message: 'Notification removed.' });
+  }
+  if (!isNotificationForUser(ntf.toJSON(), req.user, 'ALL')) {
+    throw new ApiError(403, 'Access denied: cannot dismiss another user notification.');
+  }
+
+  if (req.user.role === ROLES.FOUNDER) {
+    await Notification.deleteOne({ _id: req.params.id });
+  } else {
+    if (!ntf.dismissedByUserIds.includes(req.user.id)) {
+      ntf.dismissedByUserIds.push(req.user.id);
+    }
+    await ntf.save();
+  }
+
+  return res.json({ data: { id: req.params.id }, message: 'Notification dismissed.' });
 });

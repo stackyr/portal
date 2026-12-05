@@ -36,7 +36,23 @@ export const updateCompanySettings = asyncHandler(async (req, res) => {
   const doc = await CompanySettings.findById('global');
   if (!doc) throw new ApiError(404, 'Company settings not found.');
 
-  Object.assign(doc, req.body);
+  const allowedKeys = [
+    'companyName',
+    'brandShortName',
+    'brandTagline',
+    'companyLogo',
+    'currency',
+    'defaultTaxPercent',
+    'quotationRates',
+    'playConsolePolicy',
+    'appFeeDefaults',
+    'securityPolicy',
+  ];
+  for (const key of allowedKeys) {
+    if (req.body?.[key] !== undefined) {
+      doc[key] = req.body[key];
+    }
+  }
   await doc.save();
 
   await pushNotification({

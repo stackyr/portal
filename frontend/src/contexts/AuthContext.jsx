@@ -13,19 +13,6 @@ const LAST_UID_KEY = 'stackyr_last_uid_v1';
 const PENDING_2FA_KEY = 'stackyr_pending_2fa_uid';
 const AuthContext = createContext(null);
 
-const DEMO_EMAIL_BY_ID = {
-  usr_founder: 'aarav@stackyr.io',
-  usr_payout: 'riya@stackyr.io',
-  usr_hr: 'neha@stackyr.io',
-  usr_admin_web: 'vikram@stackyr.io',
-  usr_admin_apps: 'karan@stackyr.io',
-  usr_staff_web: 'ananya@stackyr.io',
-  usr_staff_web2: 'devansh@stackyr.io',
-  usr_staff_apps: 'meera@stackyr.io',
-  usr_staff_apps2: 'rohan@stackyr.io',
-  usr_staff_design: 'sanya@stackyr.io',
-};
-
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [pending2FAUser, setPending2FAUser] = useState(null);
@@ -214,28 +201,6 @@ export function AuthProvider({ children }) {
     [pending2FAUser, completeMockLogin]
   );
 
-  const quickLoginDemo = useCallback(
-    async (userId, bypass2FA = false) => {
-      if (!USE_MOCK_API) {
-        const email = DEMO_EMAIL_BY_ID[userId];
-        if (!email) throw new Error('Demo user not found.');
-        return login(email, 'password123');
-      }
-
-      const db = loadDb();
-      const found = db.users.find((u) => u.id === userId);
-      if (!found) throw new Error('Demo user not found.');
-      const requires2FA = !bypass2FA && (found.twoFactorEnabled || found.role === ROLES.FOUNDER || found.role === ROLES.PAYOUT);
-      if (requires2FA) {
-        start2FA(found);
-        return { requires2FA: true };
-      }
-      const loggedIn = completeMockLogin(found);
-      return { requires2FA: false, user: loggedIn };
-    },
-    [completeMockLogin, login, start2FA]
-  );
-
   const logout = useCallback(async () => {
     if (!USE_MOCK_API) {
       try {
@@ -280,7 +245,6 @@ export function AuthProvider({ children }) {
         loading,
         login,
         verify2FA,
-        quickLoginDemo,
         logout,
         refreshCurrentUser,
         setPending2FAUser: cancel2FA,

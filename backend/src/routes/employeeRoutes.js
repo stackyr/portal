@@ -59,22 +59,20 @@ router.post(
 router.patch(
   '/:id',
   validate({
-    body: z
-      .object({
-        name: z.string().min(2).optional(),
-        email: z.string().email().optional(),
-        phone: z.string().optional(),
-        designation: z.string().optional(),
-        division: z.enum(['WEB', 'APPS', 'ALL']).optional(),
-        assignedDivisions: z.array(z.string()).optional(),
-        status: z.enum(['ACTIVE', 'ON_LEAVE', 'INACTIVE', 'SUSPENDED']).optional(),
-        role: z.enum(['FOUNDER', 'PAYOUT', 'HR', 'ADMIN', 'STAFF']).optional(),
-        baseSalary: z.coerce.number().min(0).optional(),
-        twoFactorEnabled: z.boolean().optional(),
-        profileImage: z.string().optional(),
-        avatarColor: z.string().optional(),
-      })
-      .passthrough(),
+    body: z.object({
+      name: z.string().min(2).max(120).optional(),
+      email: z.string().email().optional(),
+      phone: z.string().max(40).optional(),
+      designation: z.string().max(120).optional(),
+      division: z.enum(['WEB', 'APPS', 'ALL']).optional(),
+      assignedDivisions: z.array(z.enum(['WEB', 'APPS', 'ALL'])).optional(),
+      status: z.enum(['ACTIVE', 'ON_LEAVE', 'INACTIVE', 'SUSPENDED']).optional(),
+      role: z.enum(['FOUNDER', 'PAYOUT', 'HR', 'ADMIN', 'STAFF']).optional(),
+      permissions: z.array(z.string().max(80)).optional(),
+      baseSalary: z.coerce.number().min(0).optional(),
+      twoFactorEnabled: z.boolean().optional(),
+      profileImage: z.string().max(2000).optional(),
+    }),
   }),
   updateEmployee
 );

@@ -128,7 +128,7 @@ export function ThemeProvider({ children }) {
     if (HAS_PUBLIC_CONFIG_API) {
       try {
         const res = await apiClient.get(`/company/public-config?t=${Date.now()}`, {
-          timeout: 4000,
+          timeout: 10000,
         });
         const pubData = res?.data?.data;
         if (pubData) {

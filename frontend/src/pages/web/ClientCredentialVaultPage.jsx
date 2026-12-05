@@ -22,7 +22,7 @@ export default function ClientCredentialVaultPage({ divisionScope = 'WEB' }) {
 
   const [revealedMap, setRevealedMap] = useState({});
   const [totpTarget, setTotpTarget] = useState(null);
-  const [totpCode, setTotpCode] = useState('123456');
+  const [totpCode, setTotpCode] = useState('');
   const [addOpen, setAddOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [lockSecondsLeft, setLockSecondsLeft] = useState(0);
@@ -72,6 +72,7 @@ export default function ClientCredentialVaultPage({ divisionScope = 'WEB' }) {
       setRevealedMap((prev) => ({ ...prev, [res.id]: res.secretValue }));
       toast.success('2FA Verified', `Revealed "${totpTarget.label}" (audited).`);
       setTotpTarget(null);
+      setTotpCode('');
     } catch (err) {
       toast.error('2FA Failed', err.message);
     }
@@ -196,12 +197,13 @@ export default function ClientCredentialVaultPage({ divisionScope = 'WEB' }) {
       >
         <form onSubmit={wrapRevealVault(handleRevealSubmit)} className="space-y-4">
           <div className="flex items-center gap-2 text-xs text-[var(--accent-primary)]">
-            <ShieldCheck className="w-4 h-4" /> Enter 6-digit TOTP Authenticator Code (Demo: 123456)
+            <ShieldCheck className="w-4 h-4" /> Enter your 6-digit TOTP Authenticator Code
           </div>
           <GlassInput
             label="TOTP Code"
             maxLength={6}
             required
+            placeholder="000000"
             value={totpCode}
             onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
           />

@@ -4,6 +4,9 @@ import { getDatabaseMode } from '../config/db.js';
 import { getObjectBuffer, getStorageDriver } from '../config/storage.js';
 import { getBootstrapState } from '../controllers/bootstrapController.js';
 import { authenticate } from '../middleware/auth.js';
+import { ApiError } from '../middleware/errorHandler.js';
+import { Document, LibraryItem, User } from '../models/index.js';
+import { canAccessDivision, ROLES } from '../utils/permissions.js';
 import { asyncHandler } from '../utils/uid.js';
 import appsRoutes from './appsRoutes.js';
 import approvalsRoutes from './approvalsRoutes.js';
@@ -43,7 +46,35 @@ router.get(
   '/storage/:key',
   authenticate,
   asyncHandler(async (req, res) => {
-    const key = decodeURIComponent(req.params.key);
+    const key = decodeURIComponent(req.params.key || '').replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!key || key.includes('..')) {
+      throw new ApiError(400, 'Invalid storage key.');
+    }
+
+    if (req.user.role !== ROLES.FOUNDER) {
+      const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const [libItem, docItem, ownerAvatar] = await Promise.all([
+        LibraryItem.findOne({ 'zipPackage.storageKey': key }).lean(),
+        Document.findOne({ 'versions.fileUrl': { $regex: escapedKey } }).lean(),
+        User.findOne({ profileImage: { $regex: escapedKey } }).select('_id').lean(),
+      ]);
+
+      const authorizedLibrary =
+        libItem &&
+        canAccessDivision(req.user, libItem.division) &&
+        (libItem.isPublished || libItem.authorId === req.user.id || req.user.role === ROLES.ADMIN);
+
+      const authorizedDoc =
+        docItem &&
+        (req.user.role === ROLES.ADMIN || canAccessDivision(req.user, 'WEB'));
+
+      const authorizedAvatar = Boolean(ownerAvatar) || key.startsWith('branding/');
+
+      if (!authorizedLibrary && !authorizedDoc && !authorizedAvatar) {
+        throw new ApiError(403, 'Access denied to this storage object.');
+      }
+    }
+
     const { buffer, contentType } = await getObjectBuffer(key);
     res.setHeader('Content-Type', contentType);
     return res.send(buffer);

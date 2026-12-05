@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import FloatingOrbs from '../components/glass/FloatingOrbs';
+import { PageLoadingScreen } from '../components/ui/LoadingSkeleton';
 import { useTheme } from '../contexts/ThemeContext';
 
 export default function AuthLayout() {
@@ -31,7 +32,9 @@ export default function AuthLayout() {
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
         className="w-full max-w-[1060px] relative z-10"
       >
-        <Outlet />
+        <Suspense fallback={<PageLoadingScreen />}>
+          <Outlet />
+        </Suspense>
       </motion.div>
     </div>
   );

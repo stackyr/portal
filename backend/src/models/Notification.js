@@ -19,7 +19,8 @@ const notificationSchema = new mongoose.Schema(
     link: { type: String, default: '' },
     isRead: { type: Boolean, default: false },
     readByUserIds: { type: [{ type: String, ref: 'User' }], default: [] },
-    createdAt: { type: String, default: () => new Date().toISOString() },
+    dismissedByUserIds: { type: [{ type: String, ref: 'User' }], default: [] },
+    createdAt: { type: String, default: () => new Date().toISOString(), index: true },
   },
   { timestamps: { createdAt: 'systemCreatedAt', updatedAt: true } }
 );
