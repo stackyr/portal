@@ -18,6 +18,24 @@ function getPrefsKey(userId) {
   return `stackyr_theme_prefs_${userId || 'guest'}`;
 }
 
+function mergeOrgDefaultPrefs(org) {
+  if (org && typeof org === 'object') {
+    return { ...DEFAULT_APPEARANCE_PREFS, ...org };
+  }
+  return { ...DEFAULT_APPEARANCE_PREFS };
+}
+
+function mergeCustomThemes(existing = [], orgDefaults = null) {
+  const list = Array.isArray(existing) ? [...existing] : [];
+  const custom = orgDefaults?.customThemeData;
+  if (custom?.id) {
+    const idx = list.findIndex((t) => t.id === custom.id);
+    if (idx >= 0) list[idx] = custom;
+    else list.unshift(custom);
+  }
+  return list;
+}
+
 function getBootUserIdHint() {
   try {
     return localStorage.getItem(LAST_UID_KEY) || localStorage.getItem('stackyr_session_v1') || null;
