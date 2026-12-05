@@ -329,8 +329,8 @@ export const apiService = {
     );
   },
 
-  async setup2FA() {
-    return unwrap(apiClient.post('/auth/2fa/setup'), 'Failed to configure 2FA.');
+  async setup2FA(payload = {}) {
+    return unwrap(apiClient.post('/auth/2fa/setup', payload), 'Failed to configure 2FA.');
   },
 
   // ---------- EMAIL NOTIFICATION HUB ----------

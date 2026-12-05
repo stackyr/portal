@@ -173,7 +173,19 @@ describe('Security Hardening, Email Notification Hub & Password OTP + 2FA Suite'
     const staffAgent = await loginAs('ananya@stackyr.io');
     const setupRes = await staffAgent.post('/api/v1/auth/2fa/setup');
     expect(setupRes.status).toBe(200);
-    const staffTotpSecret = setupRes.body.data.secret;
+    let staffTotpSecret = setupRes.body.data.secret;
+
+    // Rotating an already-configured TOTP secret without step-up verification must fail
+    const blockedRotate = await staffAgent.post('/api/v1/auth/2fa/setup').send({});
+    expect(blockedRotate.status).toBe(401);
+
+    // Step-up with existing valid TOTP code rotates cleanly
+    const okRotate = await staffAgent
+      .post('/api/v1/auth/2fa/setup')
+      .send({ currentCode: authenticator.generate(staffTotpSecret) });
+    expect(okRotate.status).toBe(200);
+    expect(okRotate.body.data.secret).toBeTruthy();
+    staffTotpSecret = okRotate.body.data.secret;
 
     const forgotRes = await request(app)
       .post('/api/v1/auth/forgot-password')

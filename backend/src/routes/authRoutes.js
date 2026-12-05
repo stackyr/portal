@@ -47,7 +47,23 @@ authRouter.post(
   verify2FA
 );
 
-authRouter.post('/2fa/setup', authenticate, setup2FA);
+authRouter.post(
+  '/2fa/setup',
+  twoFactorLimiter,
+  authenticate,
+  validate({
+    body: z
+      .object({
+        currentPassword: z.string().min(1).optional(),
+        currentCode: z
+          .string()
+          .regex(/^\d{6}$/, 'Enter a valid 6-digit TOTP code.')
+          .optional(),
+      })
+      .optional(),
+  }),
+  setup2FA
+);
 authRouter.post('/logout', logout);
 authRouter.get('/me', authenticate, getMe);
 authRouter.post(

@@ -10,6 +10,10 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((v) => v === 'true'),
+  STRICT_PROD_SECRETS: z
+    .string()
+    .optional()
+    .transform((v) => v === 'true'),
   AUTO_SEED_ON_EMPTY: z
     .string()
     .optional()
@@ -74,6 +78,28 @@ if (!parsed.success) {
 }
 
 const raw = parsed.data;
+
+const defaultSecretWarnings = [];
+if (raw.JWT_ACCESS_SECRET === 'stackyr-dev-access-secret-change-in-production-64chars-min-2026') {
+  defaultSecretWarnings.push('JWT_ACCESS_SECRET');
+}
+if (raw.JWT_REFRESH_SECRET === 'stackyr-dev-refresh-secret-change-in-production-64chars-min-2026') {
+  defaultSecretWarnings.push('JWT_REFRESH_SECRET');
+}
+if (raw.VAULT_MASTER_KEY_HEX === '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef') {
+  defaultSecretWarnings.push('VAULT_MASTER_KEY_HEX');
+}
+if (raw.TOTP_ENCRYPTION_KEY_HEX === 'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789') {
+  defaultSecretWarnings.push('TOTP_ENCRYPTION_KEY_HEX');
+}
+
+if (defaultSecretWarnings.length > 0 && (raw.NODE_ENV === 'production' || process.env.VERCEL === '1')) {
+  const msg = `[STACKYR SECURITY WARNING] Fallback dev secret(s) active in production: ${defaultSecretWarnings.join(', ')}. Configure dedicated secrets in your production environment.`;
+  if (raw.STRICT_PROD_SECRETS) {
+    throw new Error(msg);
+  }
+  console.warn(msg);
+}
 
 export const env = {
   ...raw,

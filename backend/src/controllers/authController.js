@@ -132,6 +132,36 @@ export const verify2FA = asyncHandler(async (req, res) => {
 });
 
 export const setup2FA = asyncHandler(async (req, res) => {
+  const userDoc = await User.findById(req.user.id);
+  if (!userDoc) {
+    throw new ApiError(404, 'Authenticated user not found.');
+  }
+
+  const hasExistingTotp = Boolean(userDoc.twoFactorEnabled && userDoc.totpSecretEncrypted);
+  if (hasExistingTotp) {
+    const currentPassword = String(req.body?.currentPassword || '');
+    const currentCode = String(req.body?.currentCode || '').trim();
+    const validPassword = currentPassword
+      ? await bcrypt.compare(currentPassword, userDoc.passwordHash)
+      : false;
+    const validTotp = currentCode ? verifyUserTotp({ userDoc, code: currentCode }) : false;
+
+    if (!validPassword && !validTotp) {
+      await appendAudit({
+        actor: req.user,
+        action: 'FAILED_2FA_ROTATION',
+        resourceType: 'User',
+        resourceId: req.user.id,
+        metadata: 'Blocked TOTP secret rotation without current password or valid TOTP verification',
+        req,
+      });
+      throw new ApiError(
+        401,
+        'Enter your current password or existing 6-digit authenticator code to rotate your 2FA secret.'
+      );
+    }
+  }
+
   const secret = generateTotpSecret();
   const encrypted = encryptTotpSecret(secret);
   await User.findByIdAndUpdate(req.user.id, {

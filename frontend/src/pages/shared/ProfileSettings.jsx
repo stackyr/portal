@@ -34,6 +34,7 @@ export default function ProfileSettings() {
   }, [user?.name, user?.email, user?.phone, user?.profileImage, user?.twoFactorEnabled]);
   const [provisioning2FA, setProvisioning2FA] = useState(false);
   const [setupSecretInfo, setSetupSecretInfo] = useState(null);
+  const [rotateAuthVerify, setRotateAuthVerify] = useState('');
 
   // 2-step Password Change via Email OTP + Mandatory 2FA (if enabled)
   const [currentPassword, setCurrentPassword] = useState('');
@@ -88,9 +89,16 @@ export default function ProfileSettings() {
   const handleProvision2FA = async () => {
     setProvisioning2FA(true);
     try {
-      const res = await service.setup2FA();
+      const trimmedVerify = rotateAuthVerify.trim();
+      const payload = trimmedVerify
+        ? /^\d{6}$/.test(trimmedVerify)
+          ? { currentCode: trimmedVerify }
+          : { currentPassword: trimmedVerify }
+        : {};
+      const res = await service.setup2FA(payload);
       setSetupSecretInfo(res);
       setTwoFA(true);
+      setRotateAuthVerify('');
       await refreshCurrentUser();
       toast.success('2FA Configured', 'Save your TOTP authenticator secret cleanly.');
     } catch (err) {
@@ -225,19 +233,30 @@ export default function ProfileSettings() {
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-primary)]">
-                <span className="text-[11px] text-[var(--text-secondary)]">
-                  Authenticator Key Status: {user?.twoFactorEnabled ? 'Configured' : 'Generate new key'}
-                </span>
-                <WaterPillButton
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  loading={provisioning2FA}
-                  onClick={handleProvision2FA}
-                >
-                  <KeyRound className="w-3.5 h-3.5" /> Configure Authenticator Secret
-                </WaterPillButton>
+              <div className="space-y-2.5 pt-2 border-t border-[var(--border-primary)]">
+                {user?.twoFactorEnabled && (
+                  <GlassInput
+                    label="Verify Password or Current 6-Digit Code (Required to Rotate Existing Key)"
+                    type="password"
+                    value={rotateAuthVerify}
+                    onChange={(e) => setRotateAuthVerify(e.target.value)}
+                    placeholder="Current password or 6-digit TOTP"
+                  />
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] text-[var(--text-secondary)]">
+                    Authenticator Key Status: {user?.twoFactorEnabled ? 'Configured' : 'Generate new key'}
+                  </span>
+                  <WaterPillButton
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    loading={provisioning2FA}
+                    onClick={handleProvision2FA}
+                  >
+                    <KeyRound className="w-3.5 h-3.5" /> Configure Authenticator Secret
+                  </WaterPillButton>
+                </div>
               </div>
 
               {setupSecretInfo?.secret && (
