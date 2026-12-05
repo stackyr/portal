@@ -45,7 +45,7 @@ router.put(
       companyName: z.string().min(1).max(160).optional(),
       brandShortName: z.string().min(1).max(40).optional(),
       brandTagline: z.string().max(160).optional(),
-      companyLogo: z.string().max(2000).optional(),
+      companyLogo: z.string().max(250000).optional(),
       currency: z.string().max(12).optional(),
       defaultTaxPercent: z.coerce.number().min(0).max(100).optional(),
       quotationRates: z

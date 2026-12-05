@@ -23,6 +23,14 @@ describe('Media Uploads & Storage Driver (Cloudinary / Fallback)', () => {
     expect(okRes.status).toBe(200);
     expect(okRes.body.data.profileImage).toBeTruthy();
 
+    // Staff can save profile with base64 data:image profileImage (>2000 chars) & phone
+    const longDataUri = `data:image/jpeg;base64,${'A'.repeat(3200)}`;
+    const patchAvatarRes = await staff
+      .patch('/api/v1/employees/usr_staff_web')
+      .send({ phone: '+91 86498 14067', profileImage: longDataUri });
+    expect(patchAvatarRes.status).toBe(200);
+    expect(patchAvatarRes.body.data.phone).toBe('+91 86498 14067');
+
     // Reject non-image MIME
     const badMime = await staff
       .post('/api/v1/employees/usr_staff_web/avatar')

@@ -69,9 +69,11 @@ export default function ProfileSettings() {
     try {
       const updates = {
         phone,
-        profileImage,
         twoFactorEnabled: mandatory2FA ? true : twoFA,
       };
+      if (profileImage !== (user?.profileImage || '')) {
+        updates.profileImage = profileImage;
+      }
       if (name.trim()) {
         updates.name = name.trim();
       }

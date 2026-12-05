@@ -71,7 +71,18 @@ router.patch(
       permissions: z.array(z.string().max(80)).optional(),
       baseSalary: z.coerce.number().min(0).optional(),
       twoFactorEnabled: z.boolean().optional(),
-      profileImage: z.string().max(2000).optional(),
+      profileImage: z
+        .string()
+        .max(250000, 'Profile image payload exceeds maximum allowed size.')
+        .refine(
+          (val) =>
+            !val ||
+            val.startsWith('/api/v1/storage/') ||
+            /^https?:\/\//i.test(val) ||
+            /^data:image\/(png|jpe?g|webp|svg\+xml)[;,]/i.test(val),
+          'Profile image must be a valid image URL or base64 image data URI.'
+        )
+        .optional(),
     }),
   }),
   updateEmployee
