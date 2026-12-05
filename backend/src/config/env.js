@@ -4,7 +4,7 @@ import { z } from 'zod';
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(5000),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  CORS_ORIGIN: z.string().default('http://localhost:5173,https://portal.stackyr.bond'),
   MONGO_URI: z.string().optional().default(''),
   USE_IN_MEMORY_DB: z
     .string()
@@ -79,9 +79,16 @@ export const env = {
   ...raw,
   isProd: raw.NODE_ENV === 'production',
   isTest: raw.NODE_ENV === 'test',
-  corsOrigins: raw.CORS_ORIGIN.split(',')
-    .map((s) => s.trim())
-    .filter(Boolean),
+  isVercel: process.env.VERCEL === '1',
+  corsOrigins: Array.from(
+    new Set([
+      ...raw.CORS_ORIGIN.split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      raw.PORTAL_URL?.trim(),
+      'https://portal.stackyr.bond',
+    ].filter(Boolean))
+  ),
   hasCloudinaryConfig: Boolean(
     raw.CLOUDINARY_URL ||
       (raw.CLOUDINARY_CLOUD_NAME && raw.CLOUDINARY_API_KEY && raw.CLOUDINARY_API_SECRET)

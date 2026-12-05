@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +8,9 @@ import { ApiError } from '../middleware/errorHandler.js';
 import { env } from './env.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const LOCAL_UPLOAD_DIR = path.resolve(__dirname, '../../uploads');
+const LOCAL_UPLOAD_DIR = env.isVercel
+  ? path.join(os.tmpdir(), 'stackyr-uploads')
+  : path.resolve(__dirname, '../../uploads');
 const memoryFiles = new Map();
 
 function useCloudinary() {

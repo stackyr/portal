@@ -9,10 +9,11 @@ export const REFRESH_COOKIE = 'stackyr_refresh_token';
 export const PENDING_2FA_COOKIE = 'stackyr_pending_2fa';
 
 function cookieBaseOptions(maxAgeMs) {
+  const crossSiteHttps = env.isProd || env.isVercel;
   return {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: env.isProd,
+    sameSite: crossSiteHttps ? 'none' : 'lax',
+    secure: crossSiteHttps,
     path: '/',
     ...(maxAgeMs ? { maxAge: maxAgeMs } : {}),
   };
