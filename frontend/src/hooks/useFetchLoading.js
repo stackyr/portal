@@ -1,23 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useData } from '../contexts/DataContext';
-import { useDivision } from '../contexts/DivisionContext';
 import { useTheme } from '../contexts/ThemeContext';
 
 /**
- * Triggers a responsive Liquid Glass fetching shimmer whenever key dependencies
- * (route id, tab, docKey, division scope, or DataContext.refresh()) change.
- * Respects user animation preference (`animationMode === 'none'` resolves immediately).
+ * Triggers a responsive Liquid Glass fetching shimmer on explicit data refreshes (`fetchEpoch`),
+ * while keeping synchronous route transitions instant with zero artificial UI hangs.
  */
-export function useFetchLoading(deps = [], durationMs = 260, includeDivision = true) {
+export function useFetchLoading(_deps = [], durationMs = 220, _includeDivision = true) {
   const { fetchEpoch } = useData();
-  const { division } = useDivision();
   const { prefs } = useTheme();
+  const prevEpochRef = useRef(fetchEpoch);
   const isNone = prefs.animationMode === 'none';
-  const delay = isNone ? 0 : prefs.animationMode === 'reduced' ? Math.min(130, durationMs) : durationMs;
+  const delay = isNone ? 0 : prefs.animationMode === 'reduced' ? Math.min(110, durationMs) : durationMs;
 
-  const [loading, setLoading] = useState(!isNone);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    if (fetchEpoch === prevEpochRef.current) return undefined;
+    prevEpochRef.current = fetchEpoch;
     if (isNone || delay <= 0) {
       setLoading(false);
       return undefined;
@@ -27,8 +27,7 @@ export function useFetchLoading(deps = [], durationMs = 260, includeDivision = t
       setLoading(false);
     }, delay);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchEpoch, includeDivision ? division : 'FIXED', delay, isNone, ...deps]);
+  }, [fetchEpoch, delay, isNone]);
 
   return loading;
 }

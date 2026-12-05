@@ -1,6 +1,10 @@
 import React from 'react';
 import { useTheme } from '../../contexts/ThemeContext';
 
+function orbGradient(colorVar) {
+  return `radial-gradient(circle at center, ${colorVar} 0%, color-mix(in srgb, ${colorVar} 58%, transparent) 42%, transparent 72%)`;
+}
+
 export default function FloatingOrbs() {
   const { prefs } = useTheme();
   const style = prefs.backgroundStyle || 'liquid';
@@ -9,7 +13,7 @@ export default function FloatingOrbs() {
     return (
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-0 pointer-events-none transition-all duration-500"
+        className="fixed inset-0 z-0 pointer-events-none [contain:strict]"
         style={{ background: 'var(--app-background)' }}
       />
     );
@@ -19,7 +23,7 @@ export default function FloatingOrbs() {
     return (
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-0 pointer-events-none transition-all duration-500"
+        className="fixed inset-0 z-0 pointer-events-none [contain:strict]"
         style={{
           background: `
             radial-gradient(90% 75% at 0% 0%, color-mix(in srgb, var(--accent-primary) 22%, transparent), transparent 60%),
@@ -35,18 +39,18 @@ export default function FloatingOrbs() {
     return (
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-0 overflow-hidden pointer-events-none transition-all duration-500"
+        className="fixed inset-0 z-0 overflow-hidden pointer-events-none [contain:strict]"
         style={{
           background: `linear-gradient(160deg, var(--app-background), var(--app-background-secondary))`,
         }}
       >
         <div
-          className="absolute -top-32 left-1/4 w-[680px] h-[420px] rounded-full blur-[120px] opacity-80 will-change-transform [transform:translateZ(0)]"
-          style={{ background: 'var(--orb-1)' }}
+          className="absolute -top-48 left-1/5 w-[820px] h-[560px] rounded-full opacity-90 will-change-transform [transform:translateZ(0)]"
+          style={{ background: orbGradient('var(--orb-1)') }}
         />
         <div
-          className="absolute -bottom-32 right-1/5 w-[640px] h-[420px] rounded-full blur-[130px] opacity-75 will-change-transform [transform:translateZ(0)]"
-          style={{ background: 'var(--orb-2)' }}
+          className="absolute -bottom-48 right-1/6 w-[780px] h-[560px] rounded-full opacity-85 will-change-transform [transform:translateZ(0)]"
+          style={{ background: orbGradient('var(--orb-2)') }}
         />
       </div>
     );
@@ -56,7 +60,7 @@ export default function FloatingOrbs() {
     return (
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-0 overflow-hidden pointer-events-none transition-all duration-500"
+        className="fixed inset-0 z-0 overflow-hidden pointer-events-none [contain:strict]"
         style={{
           background: `
             radial-gradient(1100px 520px at 12% 8%, var(--orb-1), transparent 62%),
@@ -67,35 +71,35 @@ export default function FloatingOrbs() {
         }}
       >
         <div
-          className="orb-float absolute top-0 left-[-10%] w-[70vw] h-[36vh] blur-[90px] opacity-65 rotate-[-12deg] will-change-transform"
+          className="orb-float absolute -top-12 left-[-10%] w-[85vw] h-[48vh] rounded-full opacity-70 rotate-[-10deg] will-change-transform"
           style={{
-            background: `linear-gradient(90deg, var(--orb-1), var(--orb-2), var(--orb-3))`,
+            background: `radial-gradient(ellipse at center, var(--orb-1) 0%, var(--orb-2) 45%, transparent 74%)`,
           }}
         />
       </div>
     );
   }
 
-  // Default: 'liquid' (Organic floating water-drop orbs)
+  // Default: 'liquid' (GPU-composited feathered atmospheric water-drop orbs — zero Gaussian blur repaint cost)
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-0 z-0 overflow-hidden pointer-events-none transition-all duration-500"
+      className="fixed inset-0 z-0 overflow-hidden pointer-events-none [contain:strict]"
       style={{
         background: `linear-gradient(160deg, var(--app-background), var(--app-background-secondary))`,
       }}
     >
       <div
-        className="orb-float absolute -top-24 -left-20 w-[460px] h-[460px] blur-[90px] opacity-85 will-change-transform"
-        style={{ background: 'var(--orb-1)' }}
+        className="orb-float absolute -top-40 -left-36 w-[640px] h-[640px] rounded-full opacity-95 will-change-transform"
+        style={{ background: orbGradient('var(--orb-1)') }}
       />
       <div
-        className="orb-float-delayed absolute top-1/3 -right-24 w-[500px] h-[500px] blur-[105px] opacity-80 will-change-transform"
-        style={{ background: 'var(--orb-2)' }}
+        className="orb-float-delayed absolute top-1/4 -right-40 w-[680px] h-[680px] rounded-full opacity-90 will-change-transform"
+        style={{ background: orbGradient('var(--orb-2)') }}
       />
       <div
-        className="orb-float absolute -bottom-28 left-1/3 w-[440px] h-[440px] blur-[95px] opacity-70 will-change-transform"
-        style={{ background: 'var(--orb-3)' }}
+        className="orb-float absolute -bottom-44 left-1/4 w-[620px] h-[620px] rounded-full opacity-85 will-change-transform"
+        style={{ background: orbGradient('var(--orb-3)') }}
       />
     </div>
   );

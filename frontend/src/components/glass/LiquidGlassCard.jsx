@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { useTheme } from '../../contexts/ThemeContext';
 
 export default function LiquidGlassCard({
@@ -11,26 +10,18 @@ export default function LiquidGlassCard({
   loading = false,
   skeletonLines = 3,
   onClick,
-  as = 'div',
+  as: Component = 'div',
 }) {
   const { prefs } = useTheme();
   const isReduced = prefs.animationMode === 'none' || prefs.animationMode === 'reduced';
-  const Component = hover && !isReduced && !loading ? motion.div : as;
-
-  const motionProps =
-    hover && !isReduced && !loading
-      ? {
-          whileHover: { y: -2, transition: { duration: 0.2 } },
-        }
-      : {};
+  const hoverClass = hover && !isReduced && !loading ? 'hover:-translate-y-0.5' : '';
 
   return (
     <Component
       onClick={loading ? undefined : onClick}
       style={{ padding: padding || 'var(--density-pad)' }}
-      className={`${noBlur ? 'liquid-glass-plain' : 'liquid-glass'} ${onClick && !loading ? 'cursor-pointer' : ''} ${className}`}
+      className={`${noBlur ? 'liquid-glass-plain' : 'liquid-glass'} ${hoverClass} ${onClick && !loading ? 'cursor-pointer' : ''} ${className}`}
       aria-busy={loading || undefined}
-      {...motionProps}
     >
       {loading ? (
         <div className="space-y-3 w-full">

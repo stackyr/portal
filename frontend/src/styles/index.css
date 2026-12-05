@@ -62,7 +62,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
   overscroll-behavior-y: none;
-  scroll-behavior: smooth;
   /* clip prevents horizontal overflow without breaking position: sticky */
   overflow-x: clip;
 }
@@ -88,12 +87,21 @@ code, pre, .font-mono {
       color-mix(in srgb, var(--surface-secondary) 75%, transparent),
       var(--surface-primary)
     );
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
-    backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(145%);
     border: 1px solid var(--border-primary);
     border-radius: var(--card-radius);
     box-shadow: var(--shadow-glass);
-    transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+    contain: layout style;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  /* Avoid expensive nested GPU backdrop-filter passes inside already-frosted glass cards */
+  .liquid-glass .water-pill,
+  .liquid-glass .liquid-glass-subtle,
+  .water-dock .water-dock-drop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .liquid-glass-plain {
@@ -134,9 +142,9 @@ code, pre, .font-mono {
       inset 0 1px 1px rgba(255, 255, 255, 0.35),
       inset 0 -1px 2px rgba(0, 0, 0, 0.15),
       0 8px 22px -6px rgba(0, 0, 0, 0.42);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, opacity 0.18s ease;
     cursor: pointer;
   }
 
@@ -168,7 +176,7 @@ code, pre, .font-mono {
     border: 1px solid var(--border-primary);
     color: var(--text-primary);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    transition: all 0.2s ease;
+    transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
     cursor: pointer;
   }
 
@@ -269,19 +277,16 @@ code, pre, .font-mono {
   }
 }
 
-/* Floating Organic Water Drop Orbs */
+/* Floating Atmospheric Orbs — pure GPU-composited transform (never animates border-radius) */
 @keyframes floatOrbSlow {
   0%, 100% {
     transform: translate3d(0, 0, 0) scale(1);
-    border-radius: 62% 38% 46% 54% / 60% 44% 56% 40%;
   }
   33% {
     transform: translate3d(24px, -18px, 0) scale(1.05);
-    border-radius: 46% 54% 62% 38% / 44% 60% 40% 56%;
   }
   66% {
     transform: translate3d(-18px, 22px, 0) scale(0.97);
-    border-radius: 54% 46% 38% 62% / 56% 40% 60% 44%;
   }
 }
 
@@ -353,6 +358,10 @@ code, pre, .font-mono {
   }
   .glass-scroll {
     scrollbar-gutter: auto;
+  }
+  .liquid-glass {
+    -webkit-backdrop-filter: blur(min(var(--glass-blur), 16px)) saturate(135%);
+    backdrop-filter: blur(min(var(--glass-blur), 16px)) saturate(135%);
   }
 }
 

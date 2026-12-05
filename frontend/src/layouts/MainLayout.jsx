@@ -16,7 +16,7 @@ export default function MainLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const { prefs } = useTheme();
   const { user } = useAuth();
-  const { db, isFetching, triggerFetch } = useData();
+  const { db, isFetching } = useData();
   const { division } = useDivision();
   const location = useLocation();
   const mainRef = useRef(null);
@@ -26,73 +26,7 @@ export default function MainLayout() {
     if (mainRef.current) {
       mainRef.current.scrollTo({ top: 0, behavior: 'auto' });
     }
-    if (!isInstant) {
-      triggerFetch(240, false);
-    }
-  }, [location.pathname, division, isInstant, triggerFetch]);
-
-  // Silky momentum wheel smoothing on desktop canvas (preserves native touch physics on mobile)
-  useEffect(() => {
-    const el = mainRef.current;
-    if (!el) return undefined;
-    const isTouchDevice = window.matchMedia?.('(pointer: coarse)').matches;
-    const reduced =
-      prefs.animationMode === 'none' ||
-      prefs.animationMode === 'reduced' ||
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || isTouchDevice) return undefined;
-
-    let targetTop = el.scrollTop;
-    let rafId = null;
-
-    const hasNestedScroll = (node) => {
-      let cur = node;
-      while (cur && cur !== el) {
-        const style = window.getComputedStyle(cur);
-        const canScrollY =
-          (style.overflowY === 'auto' || style.overflowY === 'scroll') &&
-          cur.scrollHeight > cur.clientHeight + 2;
-        if (canScrollY) return true;
-        cur = cur.parentElement;
-      }
-      return false;
-    };
-
-    const step = () => {
-      const diff = targetTop - el.scrollTop;
-      if (Math.abs(diff) < 0.6) {
-        el.scrollTop = targetTop;
-        rafId = null;
-        return;
-      }
-      el.scrollTop += diff * 0.16;
-      rafId = requestAnimationFrame(step);
-    };
-
-    const onWheel = (e) => {
-      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      if (hasNestedScroll(e.target)) return;
-      e.preventDefault();
-      if (!rafId) targetTop = el.scrollTop;
-      const maxTop = Math.max(0, el.scrollHeight - el.clientHeight);
-      targetTop = Math.min(maxTop, Math.max(0, targetTop + e.deltaY));
-      if (!rafId) {
-        rafId = requestAnimationFrame(step);
-      }
-    };
-
-    const onNativeScroll = () => {
-      if (!rafId) targetTop = el.scrollTop;
-    };
-
-    el.addEventListener('wheel', onWheel, { passive: false });
-    el.addEventListener('scroll', onNativeScroll, { passive: true });
-    return () => {
-      el.removeEventListener('wheel', onWheel);
-      el.removeEventListener('scroll', onNativeScroll);
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, [prefs.animationMode]);
+  }, [location.pathname, division]);
 
   const canWorkspaces = hasPermission(user, PERMISSIONS.WORKSPACE_READ);
 
@@ -113,9 +47,9 @@ export default function MainLayout() {
           <div className={prefs.contentWidth === 'boxed' ? 'max-w-7xl mx-auto' : 'max-w-[1600px] mx-auto'}>
             <motion.div
               key={location.pathname}
-              initial={isInstant ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.14 }}
+              initial={isInstant ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.1 }}
             >
               <Suspense fallback={<PageLoadingScreen />}>
                 <Outlet />
