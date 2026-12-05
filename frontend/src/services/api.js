@@ -14,3 +14,6 @@ export const apiClient = axios.create({
 });
 
 export const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API !== 'false';
+
+export const HAS_PUBLIC_CONFIG_API =
+  !USE_MOCK_API || Boolean(import.meta.env.VITE_API_BASE_URL);

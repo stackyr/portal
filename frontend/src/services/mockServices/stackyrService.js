@@ -1463,6 +1463,7 @@ export const stackyrService = {
     if (!actor || (actor.role !== ROLES.FOUNDER && actor.role !== ROLES.ADMIN)) {
       throw new Error('Only Admin or Founder can set the default organization theme.');
     }
+    const now = new Date().toISOString();
     const db = loadDb();
     db.companySettings = {
       ...db.companySettings,
@@ -1470,7 +1471,8 @@ export const stackyrService = {
         ...(db.companySettings.defaultThemeConfig || {}),
         ...themeConfig,
         updatedBy: `${actor.name} (${actor.role})`,
-        updatedAt: new Date().toISOString(),
+        publishedAt: themeConfig.publishedAt || now,
+        updatedAt: now,
       },
     };
     appendAudit(

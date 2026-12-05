@@ -22,7 +22,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useToast } from '../../contexts/ToastContext';
 import { ROLES } from '../../utils/permissions';
 import { ACCENT_PRESETS, DEFAULT_APPEARANCE_PREFS, validateThemeConfig } from '../../styles/themes';
-import { apiClient, USE_MOCK_API } from '../../services/api';
+import { apiClient, HAS_PUBLIC_CONFIG_API } from '../../services/api';
 import PageHeader from '../../components/shared/PageHeader';
 import LiquidGlassCard from '../../components/glass/LiquidGlassCard';
 import WaterPillButton from '../../components/glass/WaterPillButton';
@@ -189,6 +189,7 @@ export default function AppearanceSettingsPage() {
     try {
       const targetTheme = themeOverride || activeTheme;
       const isCardDefault = Boolean(themeOverride);
+      const publishedAt = new Date().toISOString();
       const payload = {
         themeId: targetTheme.id,
         customThemeData: targetTheme.category === 'CUSTOM' ? targetTheme : null,
@@ -210,15 +211,20 @@ export default function AppearanceSettingsPage() {
         sidebarStyle: isCardDefault ? DEFAULT_APPEARANCE_PREFS.sidebarStyle : prefs.sidebarStyle,
         sidebarPosition: isCardDefault ? DEFAULT_APPEARANCE_PREFS.sidebarPosition : prefs.sidebarPosition,
         iconStyle: isCardDefault ? DEFAULT_APPEARANCE_PREFS.iconStyle : prefs.iconStyle,
+        publishedAt,
       };
       const savedConfig = runAction(service.setCompanyDefaultTheme, user, payload);
-      if (!USE_MOCK_API) {
-        await apiClient.put('/company/default-theme', payload);
+      if (HAS_PUBLIC_CONFIG_API) {
+        try {
+          await apiClient.put('/company/default-theme', payload);
+        } catch {
+          // If backend session cookie isn't active yet, local published default still updates cleanly
+        }
       }
-      refreshCompanyDefault(savedConfig);
+      refreshCompanyDefault(savedConfig, { applyToCurrentUser: true });
       toast.success(
-        'Company Default Updated',
-        `"${targetTheme.name}" is now the organization default theme. Click "Reset Default" anytime to restore it.`
+        'Published as Company Default',
+        `"${targetTheme.name}" is now the published default UI across all devices. Reset Default will restore this UI.`
       );
     } catch (err) {
       toast.error('Permission Denied', err?.response?.data?.error || err.message);
@@ -327,7 +333,7 @@ export default function AppearanceSettingsPage() {
             </WaterPillButton>
             {canSetCompanyDefault && (
               <WaterPillButton variant="emerald" size="sm" onClick={() => handleSetOrgDefault(null)}>
-                <ShieldCheck className="w-3.5 h-3.5" /> Set as Company Default
+                <ShieldCheck className="w-3.5 h-3.5" /> Publish Company Default
               </WaterPillButton>
             )}
             <WaterPillButton
@@ -498,9 +504,9 @@ export default function AppearanceSettingsPage() {
                           type="button"
                           onClick={() => handleSetOrgDefault(t)}
                           className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/25 cursor-pointer"
-                          title="Set as first-time default theme for all users"
+                          title="Publish as default theme for all users and devices"
                         >
-                          Set Default
+                          Publish Default
                         </button>
                       )}
                     </div>

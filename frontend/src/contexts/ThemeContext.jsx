@@ -4,7 +4,7 @@ import {
   DEFAULT_APPEARANCE_PREFS,
   validateThemeConfig,
 } from '../styles/themes';
-import { apiClient, USE_MOCK_API } from '../services/api';
+import { apiClient, HAS_PUBLIC_CONFIG_API, USE_MOCK_API } from '../services/api';
 import { loadDb } from '../services/mockDb';
 import { useAuth } from './AuthContext';
 
@@ -81,15 +81,17 @@ export function ThemeProvider({ children }) {
 
   const fetchCompanyDefault = useCallback(async () => {
     let orgDefaults = getOrgDefaultPrefs();
-    if (!USE_MOCK_API) {
+    if (HAS_PUBLIC_CONFIG_API) {
       try {
-        const res = await apiClient.get('/company/public-config');
+        const res = await apiClient.get(`/company/public-config?t=${Date.now()}`, {
+          timeout: 4000,
+        });
         const remoteOrg = res?.data?.data?.defaultThemeConfig;
         if (remoteOrg && typeof remoteOrg === 'object') {
           orgDefaults = mergeOrgDefaultPrefs(remoteOrg);
         }
       } catch {
-        // fallback to local org default if offline
+        // fallback to local org default if backend is unreachable
       }
     }
     setCompanyDefaultConfig(orgDefaults);
@@ -101,25 +103,30 @@ export function ThemeProvider({ children }) {
     let active = true;
     const applyLoadedPrefs = (orgDefaults) => {
       if (!active) return;
+      const orgStamp = orgDefaults.publishedAt || orgDefaults.updatedAt || null;
       try {
         const raw = localStorage.getItem(getPrefsKey(user?.id));
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed._followingCompanyDefault) {
-            setPrefs({
-              ...orgDefaults,
-              favorites: parsed.favorites || orgDefaults.favorites,
-              customThemes: mergeCustomThemes(parsed.customThemes, orgDefaults),
-              _followingCompanyDefault: true,
-            });
-          } else {
+          // Respect explicit personal theme overrides until user clicks Reset Default;
+          // new visitors, followers, and legacy unflagged caches receive Founder's published default.
+          if (parsed._followingCompanyDefault === false) {
             setPrefs({
               ...orgDefaults,
               ...parsed,
               customThemes: mergeCustomThemes(parsed.customThemes, orgDefaults),
               _followingCompanyDefault: false,
             });
+            return;
           }
+          const next = {
+            ...orgDefaults,
+            favorites: parsed.favorites || orgDefaults.favorites,
+            customThemes: mergeCustomThemes(parsed.customThemes, orgDefaults),
+            _followingCompanyDefault: true,
+            _orgPublishedAt: orgStamp,
+          };
+          setPrefs(next);
           return;
         }
       } catch {
@@ -129,6 +136,7 @@ export function ThemeProvider({ children }) {
         ...orgDefaults,
         customThemes: mergeCustomThemes(orgDefaults.customThemes, orgDefaults),
         _followingCompanyDefault: true,
+        _orgPublishedAt: orgStamp,
       });
     };
 
@@ -136,28 +144,46 @@ export function ThemeProvider({ children }) {
     setCompanyDefaultConfig(localOrg);
     applyLoadedPrefs(localOrg);
 
-    if (!USE_MOCK_API) {
+    if (HAS_PUBLIC_CONFIG_API) {
       fetchCompanyDefault().then((remoteOrg) => {
         applyLoadedPrefs(remoteOrg);
       });
     }
 
+    const onStorageSync = (e) => {
+      if (e.key === 'stackyr_db_v1') {
+        const updatedOrg = getOrgDefaultPrefs();
+        setCompanyDefaultConfig(updatedOrg);
+        applyLoadedPrefs(updatedOrg);
+      }
+    };
+    window.addEventListener('storage', onStorageSync);
+
     return () => {
       active = false;
+      window.removeEventListener('storage', onStorageSync);
     };
   }, [user?.id, fetchCompanyDefault]);
 
   const refreshCompanyDefault = useCallback(
-    (explicitOrg = null) => {
+    (explicitOrg = null, { applyToCurrentUser = false } = {}) => {
       const orgDefaults = explicitOrg ? mergeOrgDefaultPrefs(explicitOrg) : getOrgDefaultPrefs();
+      const orgStamp = orgDefaults.publishedAt || orgDefaults.updatedAt || null;
       setCompanyDefaultConfig(orgDefaults);
       setPrefs((prev) => {
-        if (!prev?._followingCompanyDefault) return prev;
+        if (!applyToCurrentUser && prev?._followingCompanyDefault === false) {
+          return {
+            ...prev,
+            customThemes: mergeCustomThemes(prev.customThemes, orgDefaults),
+          };
+        }
         const next = {
+          ...DEFAULT_APPEARANCE_PREFS,
           ...orgDefaults,
-          favorites: prev.favorites || orgDefaults.favorites,
-          customThemes: mergeCustomThemes(prev.customThemes, orgDefaults),
+          favorites: prev?.favorites || orgDefaults.favorites || DEFAULT_APPEARANCE_PREFS.favorites,
+          customThemes: mergeCustomThemes(prev?.customThemes, orgDefaults),
           _followingCompanyDefault: true,
+          _orgPublishedAt: orgStamp,
         };
         try {
           localStorage.setItem(getPrefsKey(user?.id), JSON.stringify(next));
@@ -171,8 +197,8 @@ export function ThemeProvider({ children }) {
   );
 
   const allThemes = useMemo(
-    () => [...BUILT_IN_THEMES, ...(prefs.customThemes || [])],
-    [prefs.customThemes]
+    () => [...BUILT_IN_THEMES, ...mergeCustomThemes(prefs.customThemes, companyDefaultConfig)],
+    [prefs.customThemes, companyDefaultConfig]
   );
 
   const activeTheme = useMemo(() => {

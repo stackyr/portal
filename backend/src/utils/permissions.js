@@ -1,0 +1,248 @@
+export const ROLES = {
+  FOUNDER: 'FOUNDER',
+  PAYOUT: 'PAYOUT',
+  HR: 'HR',
+  ADMIN: 'ADMIN',
+  STAFF: 'STAFF',
+};
+
+export const DIVISIONS = {
+  WEB: 'WEB',
+  APPS: 'APPS',
+  ALL: 'ALL',
+};
+
+export const PERMISSIONS = {
+  COMPANY_READ: 'COMPANY_READ',
+  COMPANY_WRITE: 'COMPANY_WRITE',
+  EMPLOYEE_READ: 'EMPLOYEE_READ',
+  EMPLOYEE_MANAGE: 'EMPLOYEE_MANAGE',
+  SALARY_VIEW_ALL: 'SALARY_VIEW_ALL',
+  SALARY_MANAGE: 'SALARY_MANAGE',
+  ATTENDANCE_MANAGE: 'ATTENDANCE_MANAGE',
+  ATTENDANCE_SELF: 'ATTENDANCE_SELF',
+  LEAVE_APPROVE: 'LEAVE_APPROVE',
+  LEAVE_REQUEST: 'LEAVE_REQUEST',
+  PAYROLL_DRAFT: 'PAYROLL_DRAFT',
+  PAYROLL_APPROVE: 'PAYROLL_APPROVE',
+  PAYROLL_READ_APPROVED: 'PAYROLL_READ_APPROVED',
+  PAYOUT_DISBURSE: 'PAYOUT_DISBURSE',
+  PAYSLIP_GENERATE: 'PAYSLIP_GENERATE',
+  WORKSPACE_MANAGE: 'WORKSPACE_MANAGE',
+  WORKSPACE_READ: 'WORKSPACE_READ',
+  TASK_MANAGE: 'TASK_MANAGE',
+  TASK_UPDATE: 'TASK_UPDATE',
+  LIBRARY_READ_AUTHORIZED: 'LIBRARY_READ_AUTHORIZED',
+  LIBRARY_SUBMIT: 'LIBRARY_SUBMIT',
+  LIBRARY_MANAGE: 'LIBRARY_MANAGE',
+  LIBRARY_PUBLISH: 'LIBRARY_PUBLISH',
+  QUOTATION_CREATE: 'QUOTATION_CREATE',
+  QUOTATION_APPROVE: 'QUOTATION_APPROVE',
+  DOCUMENT_MANAGE: 'DOCUMENT_MANAGE',
+  VAULT_UNLOCK: 'VAULT_UNLOCK',
+  APP_MANAGE: 'APP_MANAGE',
+  TESTING_MANAGE: 'TESTING_MANAGE',
+  RELEASE_APPROVE: 'RELEASE_APPROVE',
+  REVENUE_READ: 'REVENUE_READ',
+  BONUS_CONFIGURE: 'BONUS_CONFIGURE',
+  AUDIT_READ: 'AUDIT_READ',
+  SETTINGS_COMPANY: 'SETTINGS_COMPANY',
+};
+
+export const ROLE_PERMISSIONS = {
+  [ROLES.FOUNDER]: [
+    PERMISSIONS.COMPANY_READ,
+    PERMISSIONS.COMPANY_WRITE,
+    PERMISSIONS.EMPLOYEE_READ,
+    PERMISSIONS.EMPLOYEE_MANAGE,
+    PERMISSIONS.SALARY_VIEW_ALL,
+    PERMISSIONS.SALARY_MANAGE,
+    PERMISSIONS.ATTENDANCE_MANAGE,
+    PERMISSIONS.ATTENDANCE_SELF,
+    PERMISSIONS.LEAVE_APPROVE,
+    PERMISSIONS.LEAVE_REQUEST,
+    PERMISSIONS.PAYROLL_DRAFT,
+    PERMISSIONS.PAYROLL_APPROVE,
+    PERMISSIONS.PAYROLL_READ_APPROVED,
+    PERMISSIONS.PAYSLIP_GENERATE,
+    PERMISSIONS.WORKSPACE_MANAGE,
+    PERMISSIONS.WORKSPACE_READ,
+    PERMISSIONS.TASK_MANAGE,
+    PERMISSIONS.TASK_UPDATE,
+    PERMISSIONS.LIBRARY_READ_AUTHORIZED,
+    PERMISSIONS.LIBRARY_SUBMIT,
+    PERMISSIONS.LIBRARY_MANAGE,
+    PERMISSIONS.LIBRARY_PUBLISH,
+    PERMISSIONS.QUOTATION_CREATE,
+    PERMISSIONS.QUOTATION_APPROVE,
+    PERMISSIONS.DOCUMENT_MANAGE,
+    PERMISSIONS.VAULT_UNLOCK,
+    PERMISSIONS.APP_MANAGE,
+    PERMISSIONS.TESTING_MANAGE,
+    PERMISSIONS.RELEASE_APPROVE,
+    PERMISSIONS.REVENUE_READ,
+    PERMISSIONS.BONUS_CONFIGURE,
+    PERMISSIONS.AUDIT_READ,
+    PERMISSIONS.SETTINGS_COMPANY,
+  ],
+  [ROLES.PAYOUT]: [
+    PERMISSIONS.COMPANY_READ,
+    PERMISSIONS.EMPLOYEE_READ,
+    PERMISSIONS.SALARY_VIEW_ALL,
+    PERMISSIONS.ATTENDANCE_SELF,
+    PERMISSIONS.LEAVE_REQUEST,
+    PERMISSIONS.PAYROLL_READ_APPROVED,
+    PERMISSIONS.PAYOUT_DISBURSE,
+    PERMISSIONS.PAYSLIP_GENERATE,
+    PERMISSIONS.REVENUE_READ,
+  ],
+  [ROLES.HR]: [
+    PERMISSIONS.COMPANY_READ,
+    PERMISSIONS.EMPLOYEE_READ,
+    PERMISSIONS.EMPLOYEE_MANAGE,
+    PERMISSIONS.SALARY_VIEW_ALL,
+    PERMISSIONS.SALARY_MANAGE,
+    PERMISSIONS.ATTENDANCE_MANAGE,
+    PERMISSIONS.ATTENDANCE_SELF,
+    PERMISSIONS.LEAVE_APPROVE,
+    PERMISSIONS.LEAVE_REQUEST,
+    PERMISSIONS.PAYROLL_DRAFT,
+    PERMISSIONS.PAYSLIP_GENERATE,
+    PERMISSIONS.BONUS_CONFIGURE,
+    PERMISSIONS.WORKSPACE_READ,
+  ],
+  [ROLES.ADMIN]: [
+    PERMISSIONS.COMPANY_READ,
+    PERMISSIONS.EMPLOYEE_READ,
+    PERMISSIONS.EMPLOYEE_MANAGE,
+    PERMISSIONS.ATTENDANCE_MANAGE,
+    PERMISSIONS.ATTENDANCE_SELF,
+    PERMISSIONS.LEAVE_APPROVE,
+    PERMISSIONS.LEAVE_REQUEST,
+    PERMISSIONS.WORKSPACE_MANAGE,
+    PERMISSIONS.WORKSPACE_READ,
+    PERMISSIONS.TASK_MANAGE,
+    PERMISSIONS.TASK_UPDATE,
+    PERMISSIONS.LIBRARY_READ_AUTHORIZED,
+    PERMISSIONS.LIBRARY_SUBMIT,
+    PERMISSIONS.LIBRARY_MANAGE,
+    PERMISSIONS.LIBRARY_PUBLISH,
+    PERMISSIONS.QUOTATION_CREATE,
+    PERMISSIONS.QUOTATION_APPROVE,
+    PERMISSIONS.DOCUMENT_MANAGE,
+    PERMISSIONS.APP_MANAGE,
+    PERMISSIONS.TESTING_MANAGE,
+    PERMISSIONS.REVENUE_READ,
+    PERMISSIONS.AUDIT_READ,
+  ],
+  [ROLES.STAFF]: [
+    PERMISSIONS.EMPLOYEE_READ,
+    PERMISSIONS.ATTENDANCE_SELF,
+    PERMISSIONS.LEAVE_REQUEST,
+    PERMISSIONS.WORKSPACE_READ,
+    PERMISSIONS.TASK_UPDATE,
+    PERMISSIONS.LIBRARY_READ_AUTHORIZED,
+    PERMISSIONS.LIBRARY_SUBMIT,
+    PERMISSIONS.PAYSLIP_GENERATE,
+  ],
+};
+
+function asId(val) {
+  if (!val) return '';
+  if (typeof val === 'string') return val;
+  return String(val.id || val._id || val);
+}
+
+export function getUserPermissions(user) {
+  if (!user) return [];
+  const base = ROLE_PERMISSIONS[user.role] || [];
+  const custom = Array.isArray(user.permissions) ? user.permissions : [];
+  return Array.from(new Set([...base, ...custom]));
+}
+
+export function hasPermission(user, permission) {
+  if (!user) return false;
+  if (!permission) return true;
+  return getUserPermissions(user).includes(permission);
+}
+
+export function hasAnyPermission(user, permissions = []) {
+  if (!permissions.length) return true;
+  return permissions.some((p) => hasPermission(user, p));
+}
+
+export function getAllowedDivisions(user) {
+  if (!user) return [];
+  if (user.role === ROLES.FOUNDER || user.role === ROLES.HR || user.role === ROLES.PAYOUT) {
+    return [DIVISIONS.ALL, DIVISIONS.WEB, DIVISIONS.APPS];
+  }
+  if (user.role === ROLES.ADMIN) {
+    const assigned = user.assignedDivisions?.length
+      ? user.assignedDivisions
+      : [user.division || DIVISIONS.WEB];
+    if (assigned.includes(DIVISIONS.WEB) && assigned.includes(DIVISIONS.APPS)) {
+      return [DIVISIONS.ALL, DIVISIONS.WEB, DIVISIONS.APPS];
+    }
+    return assigned.filter((d) => d === DIVISIONS.WEB || d === DIVISIONS.APPS);
+  }
+  return [user.division === DIVISIONS.APPS ? DIVISIONS.APPS : DIVISIONS.WEB];
+}
+
+export function canAccessDivision(user, targetDivision) {
+  if (!user) return false;
+  if (!targetDivision || targetDivision === 'SHARED') return true;
+  const allowed = getAllowedDivisions(user);
+  if (allowed.includes(DIVISIONS.ALL)) return true;
+  if (targetDivision === DIVISIONS.ALL) return allowed.includes(DIVISIONS.ALL);
+  return allowed.includes(targetDivision);
+}
+
+export function canViewEmployeeSalary(viewer, targetEmployee) {
+  if (!viewer || !targetEmployee) return false;
+  if (asId(viewer) === asId(targetEmployee)) return true;
+  return hasPermission(viewer, PERMISSIONS.SALARY_VIEW_ALL);
+}
+
+export function canViewEmployeeProfile(viewer, targetEmployee, workspaces = []) {
+  if (!viewer || !targetEmployee) return false;
+  const viewerId = asId(viewer);
+  const targetId = asId(targetEmployee);
+  if (viewerId === targetId) return true;
+  if (
+    viewer.role === ROLES.FOUNDER ||
+    viewer.role === ROLES.HR ||
+    viewer.role === ROLES.PAYOUT ||
+    viewer.role === ROLES.ADMIN
+  ) {
+    return true;
+  }
+  if (targetEmployee.role === ROLES.FOUNDER || targetEmployee.role === ROLES.HR) {
+    return true;
+  }
+  return workspaces.some((w) => {
+    const members = (w.memberIds || []).map(asId);
+    return members.includes(viewerId) && members.includes(targetId);
+  });
+}
+
+export function canAccessApprovalsHub(user, workspaces = []) {
+  if (!user) return false;
+  if ([ROLES.FOUNDER, ROLES.ADMIN, ROLES.HR].includes(user.role)) return true;
+  const uid = asId(user);
+  return (workspaces || []).some((w) => asId(w.teamLeaderId) === uid);
+}
+
+export function isNotificationForUser(ntf, user, activeDivision = 'ALL') {
+  if (!ntf || !user) return false;
+  const activeDivMatch =
+    activeDivision === 'ALL' || !ntf.division || ntf.division === 'ALL' || ntf.division === activeDivision;
+  if (!activeDivMatch) return false;
+
+  const userId = asId(user);
+  const recipients = (ntf.recipientUserIds || []).map(asId);
+  if (recipients.includes(userId)) return true;
+
+  const roleMatch = !ntf.recipientRoles?.length || ntf.recipientRoles.includes(user.role);
+  const divMatch = !ntf.division || ntf.division === 'ALL' || canAccessDivision(user, ntf.division);
+  return roleMatch && divMatch;
+}
