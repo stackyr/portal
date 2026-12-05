@@ -464,5 +464,27 @@ describe('Security Hardening, Email Notification Hub & Password OTP + 2FA Suite'
       .set('Origin', 'https://evil-attacker.example')
       .send({ type: 'CASUAL', fromDate: '2026-12-20', toDate: '2026-12-21', reason: 'CSRF' });
     expect(csrfTry.status).toBe(403);
+
+    // 7. Default theme publish accepts nullable badgeColors & 'system' mode for FOUNDER, denies STAFF (403)
+    const staffDefaultThemeTry = await staff
+      .put('/api/v1/company/default-theme')
+      .send({ themeId: 'cosmic-glass' });
+    expect(staffDefaultThemeTry.status).toBe(403);
+
+    const founderDefaultThemeOk = await founder
+      .put('/api/v1/company/default-theme')
+      .send({
+        themeId: 'aurora-night',
+        customThemeData: null,
+        appearanceMode: 'system',
+        accentColor: null,
+        badgeStyle: 'best-match',
+        badgeColors: { primary: null, success: null, secondary: null, warning: null, danger: null },
+        sidebarTheme: 'match',
+        sidebarCustomColor: '#0B1020',
+        sidebarPosition: 'left',
+      });
+    expect(founderDefaultThemeOk.status).toBe(200);
+    expect(founderDefaultThemeOk.body.data.themeId).toBe('aurora-night');
   });
 });

@@ -232,7 +232,9 @@ export default function AppearanceSettingsPage() {
         `"${targetTheme.name}" is now the published default UI across all devices. Reset Default will restore this UI.`
       );
     } catch (err) {
-      toast.error('Permission Denied', err?.response?.data?.error || err.message);
+      const msg = err?.response?.data?.error || err.message || 'Unable to update default theme.';
+      const isPermErr = err?.response?.status === 403 || /permission|only admin|founder|unauthorized/i.test(msg);
+      toast.error(isPermErr ? 'Permission Denied' : 'Failed to Publish Default Theme', msg);
     } finally {
       setPublishingThemeId(null);
     }
