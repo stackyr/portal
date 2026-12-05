@@ -26,6 +26,8 @@ export default function CompanySettings() {
   const [confirmReset, setConfirmReset] = useState(false);
   const isFetching = useFetchLoading([], 220, false);
   const [savingSettings, wrapSaveSettings] = useAsyncSubmit();
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [resettingLogo, wrapResetLogo] = useAsyncSubmit();
 
   useEffect(() => {
     setSettings(db.companySettings);
@@ -34,6 +36,7 @@ export default function CompanySettings() {
   const handleLogoUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadingLogo(true);
     try {
       if (!USE_MOCK_API) {
         const form = new FormData();
@@ -50,10 +53,14 @@ export default function CompanySettings() {
         setSettings(next);
         await runAction(service.updateCompanySettings, user, next);
       }
-      toast.success('Company Logo Updated', 'Logo applied across header, login, and policy pages.');
+      toast.success(
+        'Company Logo Updated',
+        'Applied across Navbar, Browser Favicon, and PWA App Icon.'
+      );
     } catch (err) {
       toast.error('Logo Upload Failed', err?.response?.data?.error || err.message);
     } finally {
+      setUploadingLogo(false);
       e.target.value = '';
     }
   };
@@ -89,7 +96,9 @@ export default function CompanySettings() {
               <Building2 className="w-5 h-5 text-[var(--accent-primary)]" />
               <div>
                 <h3 className="text-base font-bold">Company Identity & Logo</h3>
-                <p className="text-xs text-[var(--text-secondary)]">Reflected in the Top Navbar, Login Screen, and Policy Pages</p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Reflected in the Top Navbar, Login Screen, Browser Favicon &amp; App Icon
+                </p>
               </div>
             </div>
             <BrandLogo size="lg" showSubtitle subtitleOverride={settings.companyName} />
@@ -123,7 +132,13 @@ export default function CompanySettings() {
               onChange={handleLogoUpload}
               className="hidden"
             />
-            <WaterPillButton type="button" size="sm" onClick={() => logoInputRef.current?.click()}>
+            <WaterPillButton
+              type="button"
+              size="sm"
+              loading={uploadingLogo}
+              loadingText="Uploading..."
+              onClick={() => logoInputRef.current?.click()}
+            >
               <Camera className="w-3.5 h-3.5" /> Upload Company Logo
             </WaterPillButton>
             {settings.companyLogo && (
@@ -131,12 +146,17 @@ export default function CompanySettings() {
                 type="button"
                 size="sm"
                 variant="ghost"
-                onClick={() => {
+                loading={resettingLogo}
+                loadingText="Resetting..."
+                onClick={wrapResetLogo(async () => {
                   const next = { ...settings, companyLogo: '' };
                   setSettings(next);
-                  runAction(service.updateCompanySettings, user, next);
-                  toast.info('Logo Removed', 'Restored default monogram logo.');
-                }}
+                  await runAction(service.updateCompanySettings, user, next);
+                  toast.info(
+                    'Logo Removed',
+                    'Restored default STACKYR icon across Navbar, Favicon & App Icon.'
+                  );
+                })}
               >
                 <Trash2 className="w-3.5 h-3.5" /> Reset to Monogram
               </WaterPillButton>

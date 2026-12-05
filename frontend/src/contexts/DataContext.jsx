@@ -4,6 +4,7 @@ import { USE_MOCK_API } from '../services/api';
 import { apiService } from '../services/apiService';
 import { loadDb, resetDb } from '../services/mockDb';
 import { stackyrService } from '../services/mockServices/stackyrService';
+import { syncCompanyBrandHead } from '../utils/brandHeadSync';
 import { useAuth } from './AuthContext';
 
 const DataContext = createContext(null);
@@ -96,6 +97,18 @@ export function DataProvider({ children }) {
       hydrateLiveData(Boolean(user));
     }
   }, [user?.id, hydrateLiveData]);
+
+  useEffect(() => {
+    if (!USE_MOCK_API && !publicHydrated && hydratedUserId === null) return;
+    syncCompanyBrandHead(db.companySettings);
+  }, [
+    db.companySettings?.companyLogo,
+    db.companySettings?.companyName,
+    db.companySettings?.brandShortName,
+    db.companySettings?.brandTagline,
+    publicHydrated,
+    hydratedUserId,
+  ]);
 
   const triggerFetch = useCallback((durationMs = 220, bumpEpoch = false) => {
     if (fetchTimerRef.current) clearTimeout(fetchTimerRef.current);

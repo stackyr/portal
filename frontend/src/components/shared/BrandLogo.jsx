@@ -17,14 +17,6 @@ export default function BrandLogo({ size = 'md', showSubtitle = false, subtitleO
     setImgLoaded(Boolean(imgRef.current?.complete && imgRef.current?.naturalWidth > 0));
   }, [logoUrl]);
 
-  useEffect(() => {
-    const targetFavicon = logoUrl && !imgFailed ? logoUrl : '/favicon.svg';
-    const iconLink = document.querySelector('link[rel="icon"][type="image/svg+xml"]') || document.querySelector('link[rel="icon"]');
-    if (iconLink && iconLink.getAttribute('href') !== targetFavicon) {
-      iconLink.setAttribute('href', targetFavicon);
-    }
-  }, [logoUrl, imgFailed]);
-
   const boxSize = size === 'lg' ? 'w-11 h-11 text-lg' : 'w-9 h-9 text-sm';
   const showImage = Boolean(logoUrl) && !imgFailed;
   const waitingLogoFetch = !publicHydrated && !logoUrl;

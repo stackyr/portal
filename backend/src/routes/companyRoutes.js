@@ -2,8 +2,10 @@ import { Router } from 'express';
 import multer from 'multer';
 import { z } from 'zod';
 import {
+  getCompanyAppIcon,
   getCompanySettings,
   getPublicConfig,
+  getWebManifest,
   setCompanyDefaultTheme,
   updateCompanyDocument,
   updateCompanySettings,
@@ -28,6 +30,8 @@ const logoUpload = multer({
 const router = Router();
 
 router.get('/public-config', getPublicConfig);
+router.get('/manifest.webmanifest', getWebManifest);
+router.get('/app-icon/:size', getCompanyAppIcon);
 router.get('/settings', authenticate, getCompanySettings);
 router.put(
   '/settings',

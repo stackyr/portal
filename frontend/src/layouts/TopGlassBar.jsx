@@ -53,6 +53,10 @@ export default function TopGlassBar({ onOpenMobileNav }) {
   const { toast } = useToast();
   const { isInstalled, isIos, canInstallNative, guideOpen, setGuideOpen, triggerInstall } = usePwaInstall();
 
+  const brandShort = db.companySettings?.brandShortName || 'STACKYR';
+  const brandAppName = brandShort.toUpperCase().includes('OS') ? brandShort : `${brandShort} OS`;
+  const appIconPreview = db.companySettings?.companyLogo || '/icons/icon-192.png';
+
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -511,15 +515,21 @@ export default function TopGlassBar({ onOpenMobileNav }) {
       <GlassModal
         open={guideOpen}
         onClose={() => setGuideOpen(false)}
-        title="Install STACKYR OS App"
-        subtitle="Add STACKYR to your phone or desktop home screen with native standalone window"
+        title={`Install ${brandAppName} App`}
+        subtitle={`Add ${brandShort} to your phone or desktop home screen with native standalone window`}
         maxWidth="max-w-md"
       >
         <div className="space-y-4">
           <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-[var(--surface-secondary)] border border-[var(--border-primary)]">
-            <img src="/icons/icon-192.png" alt="STACKYR App Icon" className="w-12 h-12 rounded-2xl shadow-lg shrink-0" />
+            <img
+              src={appIconPreview}
+              alt={`${brandShort} App Icon`}
+              className="w-12 h-12 rounded-2xl object-cover shadow-lg shrink-0 border border-white/15 bg-white/5"
+            />
             <div>
-              <div className="text-sm font-bold text-[var(--text-primary)]">STACKYR Master OS</div>
+              <div className="text-sm font-bold text-[var(--text-primary)]">
+                {db.companySettings?.companyName || `${brandShort} Master OS`}
+              </div>
               <div className="text-xs text-[var(--text-secondary)]">Fast launch • Full-screen app icon • Real-time sync</div>
             </div>
           </div>
@@ -533,7 +543,7 @@ export default function TopGlassBar({ onOpenMobileNav }) {
                 Scroll down and tap <strong className="text-[var(--text-primary)]">Add to Home Screen</strong>.
               </li>
               <li>
-                Tap <strong className="text-[var(--text-primary)]">Add</strong> in the top-right corner to install STACKYR OS.
+                Tap <strong className="text-[var(--text-primary)]">Add</strong> in the top-right corner to install {brandAppName}.
               </li>
             </ol>
           ) : (
@@ -547,7 +557,7 @@ export default function TopGlassBar({ onOpenMobileNav }) {
                 Tap <strong className="text-[var(--text-primary)]">Install app</strong> or <strong className="text-[var(--text-primary)]">Add to Home screen</strong>.
               </li>
               <li>
-                Launch <strong className="text-[var(--text-primary)]">STACKYR OS</strong> directly from your home screen with its app icon.
+                Launch <strong className="text-[var(--text-primary)]">{brandAppName}</strong> directly from your home screen with your company app icon.
               </li>
             </ol>
           )}
@@ -562,7 +572,7 @@ export default function TopGlassBar({ onOpenMobileNav }) {
                   const res = await triggerInstall();
                   if (res?.outcome === 'accepted') {
                     setGuideOpen(false);
-                    toast.success('STACKYR Installed', 'App added to your device.');
+                    toast.success(`${brandAppName} Installed`, 'App added to your device with your company icon.');
                   }
                 }}
               >
