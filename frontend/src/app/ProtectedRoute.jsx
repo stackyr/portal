@@ -12,12 +12,7 @@ export default function ProtectedRoute({ children, roles, permissions, division 
   const navigate = useNavigate();
 
   if (loading) {
-    return (
-      <AppSplashLoader
-        title="Initializing STACKYR OS"
-        subtitle="Verifying session cookies, clearance & division scope..."
-      />
-    );
+    return <AppSplashLoader />;
   }
 
   if (!user) {

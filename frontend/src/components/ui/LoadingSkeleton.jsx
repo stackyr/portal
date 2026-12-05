@@ -57,8 +57,8 @@ export function AppSplashLoader({
       }
     >
       {!fullScreen && <FloatingOrbs />}
-      <div className="relative z-10 liquid-glass px-8 py-9 max-w-[420px] w-full text-center space-y-5 !rounded-[24px]">
-        <div className="relative w-20 h-20 mx-auto flex items-center justify-center">
+      <div className="relative z-10 liquid-glass px-8 py-9 max-w-[420px] w-full text-center !rounded-[24px]">
+        <div className="relative w-20 h-20 mx-auto mb-5 flex items-center justify-center">
           <div className="absolute inset-0 liquid-loader-ring" />
           <div className="absolute inset-2 liquid-loader-ring-reverse" />
           {brand.logo ? (
@@ -76,10 +76,8 @@ export function AppSplashLoader({
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <p className="text-base font-bold tracking-tight text-[var(--text-primary)]">{title}</p>
-          <p className="text-xs text-[var(--text-secondary)]">{subtitle}</p>
-        </div>
+        <p className="text-base font-bold tracking-tight text-[var(--text-primary)] mb-1.5">{title}</p>
+        <p className="text-xs text-[var(--text-secondary)] mb-5">{subtitle}</p>
 
         <div className="h-1.5 w-full rounded-full overflow-hidden bg-[var(--surface-secondary)] border border-[var(--border-primary)]">
           <div className="h-full w-1/2 rounded-full liquid-progress-bar" />

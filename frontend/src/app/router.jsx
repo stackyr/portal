@@ -60,12 +60,7 @@ export default function AppRouter() {
   const { loading } = useAuth();
 
   if (loading) {
-    return (
-      <AppSplashLoader
-        title="Initializing STACKYR OS"
-        subtitle="Restoring session cookies, theme tokens & division telemetry..."
-      />
-    );
+    return <AppSplashLoader />;
   }
 
   return (
