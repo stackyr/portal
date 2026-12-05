@@ -21,6 +21,7 @@ import Badge from '../../components/ui/Badge';
 import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
 import { DetailPageSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 export default function EmployeeProfile() {
   const { id } = useParams();
@@ -40,6 +41,7 @@ export default function EmployeeProfile() {
 
   const [editing, setEditing] = useState(false);
   const isFetching = useFetchLoading([id], 260, false);
+  const [savingProfile, wrapSaveProfile] = useAsyncSubmit();
   const [form, setForm] = useState({
     name: target.name,
     email: target.email,
@@ -165,7 +167,7 @@ export default function EmployeeProfile() {
           </div>
 
           {editing && (
-            <form onSubmit={handleSave} className="pt-4 border-t border-[var(--border-primary)] space-y-3">
+            <form onSubmit={wrapSaveProfile(handleSave)} className="pt-4 border-t border-[var(--border-primary)] space-y-3">
               <ProfilePhotoPicker
                 user={{ ...target, profileImage: form.profileImage }}
                 onChange={(url) => setForm({ ...form, profileImage: url })}
@@ -209,7 +211,7 @@ export default function EmployeeProfile() {
                   onChange={(e) => setForm({ ...form, baseSalary: e.target.value })}
                 />
               )}
-              <WaterPillButton type="submit" className="w-full">
+              <WaterPillButton type="submit" className="w-full" loading={savingProfile}>
                 <Save className="w-4 h-4" /> Save Profile
               </WaterPillButton>
             </form>

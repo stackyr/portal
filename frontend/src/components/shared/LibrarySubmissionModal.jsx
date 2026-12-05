@@ -14,6 +14,7 @@ import GlassModal from '../modals/GlassModal';
 import WaterPillButton from '../glass/WaterPillButton';
 import { GlassInput, GlassSelect, GlassTextarea } from '../forms/FormControls';
 import Badge from '../ui/Badge';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 export default function LibrarySubmissionModal({
   open,
@@ -25,6 +26,7 @@ export default function LibrarySubmissionModal({
   onSubmitModule,
 }) {
   const { toast } = useToast();
+  const [submittingModule, wrapModuleSubmit] = useAsyncSubmit();
   const multiFileRef = useRef(null);
   const folderRef = useRef(null);
   const zipExtractRef = useRef(null);
@@ -188,7 +190,7 @@ export default function LibrarySubmissionModal({
           : 'Staff & Admin uploads require Founder approval before becoming public'
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={wrapModuleSubmit(handleSubmit)} className="space-y-4">
         {/* Package Mode Selector */}
         <div className="grid sm:grid-cols-2 gap-2.5">
           <button
@@ -376,7 +378,7 @@ export default function LibrarySubmissionModal({
 
         <div className="flex justify-end gap-2 pt-2">
           <WaterPillButton variant="ghost" onClick={onClose}>Cancel</WaterPillButton>
-          <WaterPillButton type="submit">
+          <WaterPillButton type="submit" loading={submittingModule}>
             {user?.role === ROLES.FOUNDER ? 'Save & Publish' : 'Submit for Founder Approval'}
           </WaterPillButton>
         </div>

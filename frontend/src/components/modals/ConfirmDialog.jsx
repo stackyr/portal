@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import GlassModal from './GlassModal';
-import WaterPillButton from '../glass/WaterPillButton';
+import WaterPillButton, { inferLoadingText } from '../glass/WaterPillButton';
 
 export default function ConfirmDialog({
   open,
@@ -10,25 +10,40 @@ export default function ConfirmDialog({
   title = 'Confirm Action',
   message = 'Are you sure you want to proceed?',
   confirmLabel = 'Confirm',
+  loadingText,
   variant = 'danger',
 }) {
+  const [confirming, setConfirming] = useState(false);
+
+  const handleConfirm = async () => {
+    if (confirming) return;
+    setConfirming(true);
+    try {
+      await onConfirm?.();
+      onClose?.();
+    } finally {
+      setConfirming(false);
+    }
+  };
+
   return (
     <GlassModal
       open={open}
-      onClose={onClose}
+      onClose={() => {
+        if (!confirming) onClose?.();
+      }}
       title={title}
       maxWidth="max-w-md"
       footer={
         <>
-          <WaterPillButton variant="ghost" onClick={onClose}>
+          <WaterPillButton variant="ghost" disabled={confirming} onClick={onClose}>
             Cancel
           </WaterPillButton>
           <WaterPillButton
             variant={variant}
-            onClick={() => {
-              onConfirm?.();
-              onClose?.();
-            }}
+            loading={confirming}
+            loadingText={inferLoadingText(confirmLabel, loadingText)}
+            onClick={handleConfirm}
           >
             {confirmLabel}
           </WaterPillButton>

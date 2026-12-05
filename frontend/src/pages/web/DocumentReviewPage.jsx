@@ -14,6 +14,7 @@ import GlassModal from '../../components/modals/GlassModal';
 import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
 import { CardGridSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 export default function DocumentReviewPage() {
   const { user } = useAuth();
@@ -24,6 +25,7 @@ export default function DocumentReviewPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [commentMap, setCommentMap] = useState({});
   const isFetching = useFetchLoading([], 240, false);
+  const [uploadingDoc, wrapUploadDoc] = useAsyncSubmit();
 
   const webWorkspaces = db.workspaces.filter((w) => w.division === 'WEB');
   const [form, setForm] = useState({
@@ -198,7 +200,7 @@ export default function DocumentReviewPage() {
       )}
 
       <GlassModal open={uploadOpen} onClose={() => setUploadOpen(false)} title="Upload Client Document">
-        <form onSubmit={handleUpload} className="space-y-4">
+        <form onSubmit={wrapUploadDoc(handleUpload)} className="space-y-4">
           <GlassSelect label="Project Workspace" value={form.workspaceId} onChange={(e) => setForm({ ...form, workspaceId: e.target.value })}>
             {webWorkspaces.map((w) => (
               <option key={w.id} value={w.id}>
@@ -217,7 +219,7 @@ export default function DocumentReviewPage() {
           <GlassInput label="Version Notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           <div className="flex justify-end gap-2">
             <WaterPillButton variant="ghost" onClick={() => setUploadOpen(false)}>Cancel</WaterPillButton>
-            <WaterPillButton type="submit">Upload v1</WaterPillButton>
+            <WaterPillButton type="submit" loading={uploadingDoc}>Upload v1</WaterPillButton>
           </div>
         </form>
       </GlassModal>

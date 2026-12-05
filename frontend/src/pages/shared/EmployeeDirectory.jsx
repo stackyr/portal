@@ -23,6 +23,7 @@ import GlassModal from '../../components/modals/GlassModal';
 import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
 import { CardGridSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 import Badge from '../../components/ui/Badge';
 
 export default function EmployeeDirectory() {
@@ -36,6 +37,7 @@ export default function EmployeeDirectory() {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const isFetching = useFetchLoading([roleFilter, statusFilter], 240, false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [creatingEmployee, wrapCreateEmployee] = useAsyncSubmit();
 
   const [form, setForm] = useState({
     name: '',
@@ -251,7 +253,7 @@ export default function EmployeeDirectory() {
       />
 
       <GlassModal open={modalOpen} onClose={() => setModalOpen(false)} title="Onboard New Employee" subtitle="Auto-generates STK employee ID and audit log entry">
-        <form onSubmit={handleCreate} className="space-y-4">
+        <form onSubmit={wrapCreateEmployee(handleCreate)} className="space-y-4">
           <ProfilePhotoPicker
             user={{ name: form.name || 'New Staff', profileImage: form.profileImage }}
             onChange={(url) => setForm({ ...form, profileImage: url })}
@@ -286,7 +288,7 @@ export default function EmployeeDirectory() {
             <WaterPillButton variant="ghost" onClick={() => setModalOpen(false)}>
               Cancel
             </WaterPillButton>
-            <WaterPillButton type="submit">
+            <WaterPillButton type="submit" loading={creatingEmployee}>
               <Plus className="w-4 h-4" /> Create Employee
             </WaterPillButton>
           </div>

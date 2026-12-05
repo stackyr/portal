@@ -25,6 +25,7 @@ import { GlassInput, GlassTextarea } from '../../components/forms/FormControls';
 import Badge from '../../components/ui/Badge';
 import { DetailPageSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 const DOC_TABS = [
   { key: 'about', label: 'About Company', path: '/about', icon: Building2 },
@@ -52,6 +53,7 @@ export default function CompanyDocumentPage({ docKey = 'about' }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(doc);
   const isFetching = useFetchLoading([docKey], 220, false);
+  const [savingDoc, wrapSaveDoc] = useAsyncSubmit();
 
   useEffect(() => {
     setDraft(doc);
@@ -172,7 +174,7 @@ export default function CompanyDocumentPage({ docKey = 'about' }) {
 
       {/* Founder Live Editor OR Clean Read View */}
       {editing && isFounder ? (
-        <form onSubmit={handleSave} className="space-y-4">
+        <form onSubmit={wrapSaveDoc(handleSave)} className="space-y-4">
           <LiquidGlassCard className="space-y-4">
             <h3 className="text-base font-bold flex items-center gap-2">
               <FileText className="w-4 h-4 text-[var(--accent-primary)]" /> Edit Page Metadata
@@ -232,7 +234,7 @@ export default function CompanyDocumentPage({ docKey = 'about' }) {
               <WaterPillButton type="button" variant="ghost" onClick={() => setEditing(false)}>
                 Cancel
               </WaterPillButton>
-              <WaterPillButton type="submit" variant="emerald">
+              <WaterPillButton type="submit" variant="emerald" loading={savingDoc}>
                 <Save className="w-4 h-4" /> Save & Publish Changes
               </WaterPillButton>
             </div>

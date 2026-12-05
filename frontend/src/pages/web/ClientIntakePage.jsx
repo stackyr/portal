@@ -11,6 +11,7 @@ import WaterPillButton from '../../components/glass/WaterPillButton';
 import { GlassInput, GlassTextarea } from '../../components/forms/FormControls';
 import Badge from '../../components/ui/Badge';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 const FEATURE_OPTIONS = [
   'Storefront UI',
@@ -28,6 +29,7 @@ export default function ClientIntakePage() {
   const { db, runAction, service } = useData();
   const { toast } = useToast();
   const isFetching = useFetchLoading([], 240, false);
+  const [submittingIntake, wrapIntakeSubmit] = useAsyncSubmit();
 
   const [form, setForm] = useState({
     clientName: '',
@@ -81,7 +83,7 @@ export default function ClientIntakePage() {
 
       <div className="grid lg:grid-cols-5 gap-6">
         <LiquidGlassCard className="lg:col-span-3">
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={wrapIntakeSubmit(handleSubmit)} className="space-y-4">
             <h3 className="text-base font-bold flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-[var(--accent-primary)]" /> New Client Onboarding Form
             </h3>
@@ -120,7 +122,7 @@ export default function ClientIntakePage() {
               </div>
             </div>
 
-            <WaterPillButton type="submit">
+            <WaterPillButton type="submit" loading={submittingIntake}>
               <Plus className="w-4 h-4" /> Submit Intake & Generate Project Draft
             </WaterPillButton>
           </form>

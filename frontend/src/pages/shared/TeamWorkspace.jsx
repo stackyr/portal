@@ -17,6 +17,7 @@ import Badge from '../../components/ui/Badge';
 import EmptyState from '../../components/ui/EmptyState';
 import { CardGridSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 export default function TeamWorkspace() {
   const navigate = useNavigate();
@@ -29,6 +30,7 @@ export default function TeamWorkspace() {
   const [query, setQuery] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const isFetching = useFetchLoading([], 260);
+  const [creatingWorkspace, wrapCreateWorkspace] = useAsyncSubmit();
 
   const [form, setForm] = useState({
     name: '',
@@ -164,7 +166,7 @@ export default function TeamWorkspace() {
         title="Smart Team & Squad Generator"
         subtitle="Automatically generates a workspace with designation-mapped squad roles & Kanban board"
       >
-        <form onSubmit={handleCreate} className="space-y-4">
+        <form onSubmit={wrapCreateWorkspace(handleCreate)} className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-3">
             <GlassInput
               label="Workspace / Project Name"
@@ -238,7 +240,7 @@ export default function TeamWorkspace() {
 
           <div className="flex justify-end gap-2 pt-2">
             <WaterPillButton variant="ghost" onClick={() => setCreateOpen(false)}>Cancel</WaterPillButton>
-            <WaterPillButton type="submit">Generate Workspace</WaterPillButton>
+            <WaterPillButton type="submit" loading={creatingWorkspace}>Generate Workspace</WaterPillButton>
           </div>
         </form>
       </GlassModal>

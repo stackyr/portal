@@ -15,6 +15,7 @@ import GlassModal from '../../components/modals/GlassModal';
 import { GlassInput } from '../../components/forms/FormControls';
 import Badge from '../../components/ui/Badge';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 export default function PayoutPortal() {
   const { user } = useAuth();
@@ -24,6 +25,7 @@ export default function PayoutPortal() {
 
   const canDisburse = hasPermission(user, PERMISSIONS.PAYOUT_DISBURSE);
   const isFetching = useFetchLoading([], 250);
+  const [disbursing, wrapDisburse] = useAsyncSubmit();
   const [disburseTarget, setDisburseTarget] = useState(null);
   const [txnId, setTxnId] = useState('');
   const [payDate, setPayDate] = useState(new Date().toISOString().slice(0, 10));
@@ -179,7 +181,7 @@ export default function PayoutPortal() {
         title={`Confirm Disbursement — ${disburseTarget?.employeeName}`}
         subtitle={`Amount: ${formatINR(disburseTarget?.netPayable)} • ${disburseTarget?.month} ${disburseTarget?.year}`}
       >
-        <form onSubmit={handleDisburse} className="space-y-4">
+        <form onSubmit={wrapDisburse(handleDisburse)} className="space-y-4">
           <GlassInput
             label="Bank UTR / Transaction Reference ID"
             required
@@ -190,7 +192,7 @@ export default function PayoutPortal() {
           <GlassInput label="Payment Date" type="date" required value={payDate} onChange={(e) => setPayDate(e.target.value)} />
           <div className="flex justify-end gap-2">
             <WaterPillButton variant="ghost" onClick={() => setDisburseTarget(null)}>Cancel</WaterPillButton>
-            <WaterPillButton type="submit" variant="emerald">
+            <WaterPillButton type="submit" variant="emerald" loading={disbursing}>
               <CheckCircle2 className="w-4 h-4" /> Confirm & Mark PAID
             </WaterPillButton>
           </div>

@@ -12,6 +12,7 @@ import DataTable from '../../components/tables/DataTable';
 import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
 import Badge from '../../components/ui/Badge';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 export default function SquadBonusManagementPage() {
   const { user } = useAuth();
@@ -20,6 +21,7 @@ export default function SquadBonusManagementPage() {
 
   const canConfigure = hasPermission(user, PERMISSIONS.BONUS_CONFIGURE);
   const isFetching = useFetchLoading([], 240, false);
+  const [generatingBonus, wrapGenerateBonus] = useAsyncSubmit();
   const [form, setForm] = useState({
     appId: db.apps[0]?.id || '',
     month: 'November',
@@ -65,7 +67,7 @@ export default function SquadBonusManagementPage() {
 
       {canConfigure && (
         <LiquidGlassCard>
-          <form onSubmit={handleGenerate} className="space-y-4">
+          <form onSubmit={wrapGenerateBonus(handleGenerate)} className="space-y-4">
             <h3 className="text-base font-bold flex items-center gap-2">
               <Award className="w-4 h-4 text-[var(--accent-primary)]" /> Calculate & Attach Squad Bonus
             </h3>
@@ -96,7 +98,7 @@ export default function SquadBonusManagementPage() {
                 value={form.bonusValue}
                 onChange={(e) => setForm({ ...form, bonusValue: Number(e.target.value) })}
               />
-              <WaterPillButton type="submit" className="w-full">
+              <WaterPillButton type="submit" className="w-full" loading={generatingBonus}>
                 <CheckCircle2 className="w-4 h-4" /> Generate Bonus
               </WaterPillButton>
             </div>

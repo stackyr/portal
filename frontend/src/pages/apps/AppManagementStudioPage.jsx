@@ -15,6 +15,7 @@ import Badge from '../../components/ui/Badge';
 import SearchInput from '../../components/ui/SearchInput';
 import { CardGridSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 export default function AppManagementStudioPage() {
   const navigate = useNavigate();
@@ -26,6 +27,7 @@ export default function AppManagementStudioPage() {
   const [query, setQuery] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const isFetching = useFetchLoading([], 250, false);
+  const [creatingApp, wrapCreateApp] = useAsyncSubmit();
 
   const appWorkspaces = db.workspaces.filter((w) => w.division === 'APPS');
   const [form, setForm] = useState({
@@ -112,7 +114,7 @@ export default function AppManagementStudioPage() {
       )}
 
       <GlassModal open={createOpen} onClose={() => setCreateOpen(false)} title="Register Mobile Application">
-        <form onSubmit={handleCreate} className="space-y-3">
+        <form onSubmit={wrapCreateApp(handleCreate)} className="space-y-3">
           <div className="grid sm:grid-cols-2 gap-3">
             <GlassInput label="App Name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <GlassInput label="Package / Bundle ID" required value={form.packageName} onChange={(e) => setForm({ ...form, packageName: e.target.value })} />
@@ -132,7 +134,7 @@ export default function AppManagementStudioPage() {
           <GlassTextarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           <div className="flex justify-end gap-2 pt-2">
             <WaterPillButton variant="ghost" onClick={() => setCreateOpen(false)}>Cancel</WaterPillButton>
-            <WaterPillButton type="submit">Create App</WaterPillButton>
+            <WaterPillButton type="submit" loading={creatingApp}>Create App</WaterPillButton>
           </div>
         </form>
       </GlassModal>

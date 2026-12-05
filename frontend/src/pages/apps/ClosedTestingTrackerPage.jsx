@@ -12,6 +12,7 @@ import GlassModal from '../../components/modals/GlassModal';
 import { GlassInput, GlassSelect, GlassTextarea } from '../../components/forms/FormControls';
 import Badge from '../../components/ui/Badge';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 export default function ClosedTestingTrackerPage() {
   const { user } = useAuth();
@@ -22,6 +23,7 @@ export default function ClosedTestingTrackerPage() {
   const [editingDay, setEditingDay] = useState(null);
   const [dayForm, setDayForm] = useState({ activeTesters: 14, optedInTesters: 16, note: '', status: 'COMPLETED' });
   const isFetching = useFetchLoading([selectedAppId], 240, false);
+  const [savingDay, wrapSaveDay] = useAsyncSubmit();
 
   const policy = db.companySettings?.playConsolePolicy || {
     closedTestingRequiredDays: 14,
@@ -157,7 +159,7 @@ export default function ClosedTestingTrackerPage() {
         title={`Log Day ${String(editingDay?.day || 0).padStart(2, '0')} Testing Record`}
         maxWidth="max-w-md"
       >
-        <form onSubmit={handleSaveDay} className="space-y-3">
+        <form onSubmit={wrapSaveDay(handleSaveDay)} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <GlassInput
               label="Total Opted-In Testers"
@@ -181,7 +183,7 @@ export default function ClosedTestingTrackerPage() {
           <GlassTextarea label="Test Feedback & Issues" value={dayForm.note} onChange={(e) => setDayForm({ ...dayForm, note: e.target.value })} />
           <div className="flex justify-end gap-2 pt-2">
             <WaterPillButton variant="ghost" onClick={() => setEditingDay(null)}>Cancel</WaterPillButton>
-            <WaterPillButton type="submit">Save Day Log</WaterPillButton>
+            <WaterPillButton type="submit" loading={savingDay}>Save Day Log</WaterPillButton>
           </div>
         </form>
       </GlassModal>

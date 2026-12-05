@@ -24,6 +24,7 @@ import GlassModal from '../../components/modals/GlassModal';
 import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
 import { ChartCardSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 export default function AppRevenueStudioPage() {
   const { user } = useAuth();
@@ -34,6 +35,7 @@ export default function AppRevenueStudioPage() {
   const [appFilter, setAppFilter] = useState('ALL');
   const [modalOpen, setModalOpen] = useState(false);
   const isFetching = useFetchLoading([appFilter], 250, false);
+  const [savingRev, wrapSaveRev] = useAsyncSubmit();
 
   const [form, setForm] = useState({
     appId: db.apps[0]?.id || '',
@@ -172,7 +174,7 @@ export default function AppRevenueStudioPage() {
       <DataTable loading={isFetching} columns={columns} data={rows} searchableKeys={['appName', 'month']} searchPlaceholder="Search app or month..." />
 
       <GlassModal open={modalOpen} onClose={() => setModalOpen(false)} title="Log Monthly App Revenue & Expenses">
-        <form onSubmit={handleSave} className="space-y-3">
+        <form onSubmit={wrapSaveRev(handleSave)} className="space-y-3">
           <div className="grid sm:grid-cols-3 gap-3">
             <GlassSelect label="App" value={form.appId} onChange={(e) => setForm({ ...form, appId: e.target.value })}>
               {db.apps.map((a) => (
@@ -197,7 +199,7 @@ export default function AppRevenueStudioPage() {
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <WaterPillButton variant="ghost" onClick={() => setModalOpen(false)}>Cancel</WaterPillButton>
-            <WaterPillButton type="submit">Save Financial Record</WaterPillButton>
+            <WaterPillButton type="submit" loading={savingRev}>Save Financial Record</WaterPillButton>
           </div>
         </form>
       </GlassModal>

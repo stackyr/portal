@@ -6,6 +6,7 @@ import {
   Download,
   Heart,
   Layout,
+  Loader2,
   Palette,
   PanelLeft,
   Plus,
@@ -32,6 +33,7 @@ import Badge from '../../components/ui/Badge';
 import GlassModal from '../../components/modals/GlassModal';
 import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 const CUSTOM_STARTER_PALETTES = [
   {
@@ -185,9 +187,12 @@ export default function AppearanceSettingsPage() {
   const canSetCompanyDefault = user?.role === ROLES.FOUNDER || user?.role === ROLES.ADMIN;
   const isFetching = useFetchLoading([], 220, false);
 
+  const [publishingThemeId, setPublishingThemeId] = useState(null);
+
   const handleSetOrgDefault = async (themeOverride = null) => {
+    const targetTheme = themeOverride || activeTheme;
+    setPublishingThemeId(targetTheme.id);
     try {
-      const targetTheme = themeOverride || activeTheme;
       const isCardDefault = Boolean(themeOverride);
       const publishedAt = new Date().toISOString();
       const payload = {
@@ -228,12 +233,15 @@ export default function AppearanceSettingsPage() {
       );
     } catch (err) {
       toast.error('Permission Denied', err?.response?.data?.error || err.message);
+    } finally {
+      setPublishingThemeId(null);
     }
   };
 
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [search, setSearch] = useState('');
   const [creatorOpen, setCreatorOpen] = useState(false);
+  const [savingTheme, wrapSaveTheme] = useAsyncSubmit();
 
   const [customForm, setCustomForm] = useState({
     id: '',
@@ -502,11 +510,18 @@ export default function AppearanceSettingsPage() {
                       {canSetCompanyDefault && companyDefaultConfig?.themeId !== t.id && (
                         <button
                           type="button"
+                          disabled={publishingThemeId === t.id}
                           onClick={() => handleSetOrgDefault(t)}
-                          className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/25 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/25 disabled:opacity-70 cursor-pointer"
                           title="Publish as default theme for all users and devices"
                         >
-                          Publish Default
+                          {publishingThemeId === t.id ? (
+                            <>
+                              <Loader2 className="w-2.5 h-2.5 animate-spin" /> Publishing...
+                            </>
+                          ) : (
+                            'Publish Default'
+                          )}
                         </button>
                       )}
                     </div>
@@ -929,7 +944,7 @@ export default function AppearanceSettingsPage() {
         subtitle="Pick a starter palette or customize every HEX & Glass RGBA surface visually"
         maxWidth="max-w-3xl"
       >
-        <form onSubmit={handleSaveCustom} className="space-y-4">
+        <form onSubmit={wrapSaveTheme(handleSaveCustom)} className="space-y-4">
           {/* Starter Color Palettes */}
           <div className="space-y-2">
             <span className="text-xs font-medium text-[var(--text-secondary)]">Starter Color Palettes</span>
@@ -1127,7 +1142,7 @@ export default function AppearanceSettingsPage() {
           </div>
           <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-primary)]">
             <WaterPillButton variant="ghost" onClick={() => setCreatorOpen(false)}>Cancel</WaterPillButton>
-            <WaterPillButton type="submit">Save & Apply Theme</WaterPillButton>
+            <WaterPillButton type="submit" loading={savingTheme}>Save & Apply Theme</WaterPillButton>
           </div>
         </form>
       </GlassModal>

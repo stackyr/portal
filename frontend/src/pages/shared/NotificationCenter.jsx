@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, ClipboardCheck, Mail, Trash2 } from 'lucide-react';
+import { Bell, CheckCheck, ClipboardCheck, Loader2, Mail, Trash2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { useDivision } from '../../contexts/DivisionContext';
@@ -21,6 +21,7 @@ export default function NotificationCenter() {
   const { db, runAction, service } = useData();
   const { division } = useDivision();
   const [filter, setFilter] = useState('ALL');
+  const [deletingId, setDeletingId] = useState(null);
   const isFetching = useFetchLoading([filter], 230);
 
   const canApprovals = canAccessApprovalsHub(user, db.workspaces);
@@ -112,13 +113,23 @@ export default function NotificationCenter() {
                 <button
                   type="button"
                   title="Dismiss notification"
+                  disabled={deletingId === n.id}
                   onClick={async (e) => {
                     e.stopPropagation();
-                    await runAction(service.deleteNotification, n.id);
+                    setDeletingId(n.id);
+                    try {
+                      await runAction(service.deleteNotification, n.id);
+                    } finally {
+                      setDeletingId(null);
+                    }
                   }}
-                  className="p-1.5 rounded-full hover:bg-red-500/15 text-[var(--text-secondary)] hover:text-red-400 transition cursor-pointer"
+                  className="p-1.5 rounded-full hover:bg-red-500/15 text-[var(--text-secondary)] hover:text-red-400 disabled:opacity-60 transition cursor-pointer"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  {deletingId === n.id ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Trash2 className="w-3.5 h-3.5" />
+                  )}
                 </button>
               </div>
             </LiquidGlassCard>

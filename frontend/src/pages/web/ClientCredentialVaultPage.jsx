@@ -13,6 +13,7 @@ import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
 import Badge from '../../components/ui/Badge';
 import { CardGridSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 export default function ClientCredentialVaultPage({ divisionScope = 'WEB' }) {
   const { user } = useAuth();
@@ -26,6 +27,8 @@ export default function ClientCredentialVaultPage({ divisionScope = 'WEB' }) {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [lockSecondsLeft, setLockSecondsLeft] = useState(0);
   const isFetching = useFetchLoading([divisionScope], 240, false);
+  const [unlockingVault, wrapRevealVault] = useAsyncSubmit();
+  const [addingVault, wrapAddVault] = useAsyncSubmit();
 
   const [form, setForm] = useState({
     label: '',
@@ -191,7 +194,7 @@ export default function ClientCredentialVaultPage({ divisionScope = 'WEB' }) {
         subtitle={`Unlocking "${totpTarget?.label}" will be logged in Audit Logs`}
         maxWidth="max-w-md"
       >
-        <form onSubmit={handleRevealSubmit} className="space-y-4">
+        <form onSubmit={wrapRevealVault(handleRevealSubmit)} className="space-y-4">
           <div className="flex items-center gap-2 text-xs text-[var(--accent-primary)]">
             <ShieldCheck className="w-4 h-4" /> Enter 6-digit TOTP Authenticator Code (Demo: 123456)
           </div>
@@ -204,14 +207,14 @@ export default function ClientCredentialVaultPage({ divisionScope = 'WEB' }) {
           />
           <div className="flex justify-end gap-2">
             <WaterPillButton variant="ghost" onClick={() => setTotpTarget(null)}>Cancel</WaterPillButton>
-            <WaterPillButton type="submit">Verify & Decrypt</WaterPillButton>
+            <WaterPillButton type="submit" loading={unlockingVault}>Verify & Decrypt</WaterPillButton>
           </div>
         </form>
       </GlassModal>
 
       {/* Add Vault Entry */}
       <GlassModal open={addOpen} onClose={() => setAddOpen(false)} title="Encrypt & Store Credential">
-        <form onSubmit={handleAdd} className="space-y-3">
+        <form onSubmit={wrapAddVault(handleAdd)} className="space-y-3">
           <GlassInput label="Credential Label" required value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} />
           <div className="grid grid-cols-2 gap-3">
             <GlassSelect label="Provider" value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })}>
@@ -231,7 +234,7 @@ export default function ClientCredentialVaultPage({ divisionScope = 'WEB' }) {
           <GlassInput label="Secret Value / Password / JSON" type="password" required value={form.secretValue} onChange={(e) => setForm({ ...form, secretValue: e.target.value })} />
           <div className="flex justify-end gap-2 pt-2">
             <WaterPillButton variant="ghost" onClick={() => setAddOpen(false)}>Cancel</WaterPillButton>
-            <WaterPillButton type="submit">Encrypt & Store</WaterPillButton>
+            <WaterPillButton type="submit" loading={addingVault}>Encrypt & Store</WaterPillButton>
           </div>
         </form>
       </GlassModal>

@@ -14,6 +14,7 @@ import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
 import Badge from '../../components/ui/Badge';
 import { CardGridSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 export default function QuotationBuilderPage() {
   const { user } = useAuth();
@@ -23,6 +24,7 @@ export default function QuotationBuilderPage() {
   const canApprove = hasPermission(user, PERMISSIONS.QUOTATION_APPROVE);
   const canCreate = hasPermission(user, PERMISSIONS.QUOTATION_CREATE);
   const isFetching = useFetchLoading([], 250, false);
+  const [savingQuote, wrapSaveQuote] = useAsyncSubmit();
 
   const [builderOpen, setBuilderOpen] = useState(false);
   const [form, setForm] = useState({
@@ -167,7 +169,7 @@ export default function QuotationBuilderPage() {
 
       {/* Quotation Builder Modal */}
       <GlassModal open={builderOpen} onClose={() => setBuilderOpen(false)} title="Build INR Commercial Quotation" maxWidth="max-w-3xl">
-        <form onSubmit={handleSaveQuotation} className="space-y-4">
+        <form onSubmit={wrapSaveQuote(handleSaveQuotation)} className="space-y-4">
           <div className="grid sm:grid-cols-3 gap-3">
             <GlassInput label="Project Title" required value={form.projectTitle} onChange={(e) => setForm({ ...form, projectTitle: e.target.value })} />
             <GlassInput label="Client Name" required value={form.clientName} onChange={(e) => setForm({ ...form, clientName: e.target.value })} />
@@ -219,7 +221,7 @@ export default function QuotationBuilderPage() {
 
           <div className="flex justify-end gap-2">
             <WaterPillButton variant="ghost" onClick={() => setBuilderOpen(false)}>Cancel</WaterPillButton>
-            <WaterPillButton type="submit">Submit for Founder Approval</WaterPillButton>
+            <WaterPillButton type="submit" loading={savingQuote}>Submit for Founder Approval</WaterPillButton>
           </div>
         </form>
       </GlassModal>

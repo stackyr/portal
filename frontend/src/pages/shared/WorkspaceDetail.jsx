@@ -27,6 +27,7 @@ import GlassModal from '../../components/modals/GlassModal';
 import { GlassInput, GlassSelect, GlassTextarea } from '../../components/forms/FormControls';
 import { DetailPageSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 const COLUMNS = [
   { id: 'TODO', label: 'To Do' },
@@ -63,6 +64,8 @@ export default function WorkspaceDetail() {
   });
 
   const isFetching = useFetchLoading([id], 260, false);
+  const [creatingTask, wrapCreateTask] = useAsyncSubmit();
+  const [savingWs, wrapSaveWs] = useAsyncSubmit();
   const tasks = useMemo(() => db.tasks.filter((t) => t.workspaceId === id), [db.tasks, id]);
 
   if (isFetching) {
@@ -363,7 +366,7 @@ export default function WorkspaceDetail() {
       )}
 
       <GlassModal open={taskModalOpen} onClose={() => setTaskModalOpen(false)} title="Create Kanban Task">
-        <form onSubmit={handleCreateTask} className="space-y-4">
+        <form onSubmit={wrapCreateTask(handleCreateTask)} className="space-y-4">
           <GlassInput label="Task Title" required value={taskForm.title} onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })} />
           <GlassTextarea label="Description" value={taskForm.description} onChange={(e) => setTaskForm({ ...taskForm, description: e.target.value })} />
           <div className="grid sm:grid-cols-3 gap-3">
@@ -387,14 +390,14 @@ export default function WorkspaceDetail() {
           </div>
           <div className="flex justify-end gap-2">
             <WaterPillButton variant="ghost" onClick={() => setTaskModalOpen(false)}>Cancel</WaterPillButton>
-            <WaterPillButton type="submit">Create Task</WaterPillButton>
+            <WaterPillButton type="submit" loading={creatingTask}>Create Task</WaterPillButton>
           </div>
         </form>
       </GlassModal>
 
       <GlassModal open={manageOpen} onClose={() => setManageOpen(false)} title={`Manage Project — ${workspace.name}`}>
         <form
-          onSubmit={async (e) => {
+          onSubmit={wrapSaveWs(async (e) => {
             e.preventDefault();
             try {
               await runAction(service.updateWorkspace, user, workspace.id, wsForm);
@@ -403,7 +406,7 @@ export default function WorkspaceDetail() {
             } catch (err) {
               toast.error('Update Failed', err.message);
             }
-          }}
+          })}
           className="space-y-4"
         >
           <div className="grid sm:grid-cols-2 gap-3">
@@ -434,7 +437,7 @@ export default function WorkspaceDetail() {
           </div>
           <div className="flex justify-end gap-2">
             <WaterPillButton variant="ghost" onClick={() => setManageOpen(false)}>Cancel</WaterPillButton>
-            <WaterPillButton type="submit">Save Project Settings</WaterPillButton>
+            <WaterPillButton type="submit" loading={savingWs}>Save Project Settings</WaterPillButton>
           </div>
         </form>
       </GlassModal>

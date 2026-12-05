@@ -12,6 +12,7 @@ import GlassModal from '../../components/modals/GlassModal';
 import { GlassInput, GlassSelect, GlassTextarea } from '../../components/forms/FormControls';
 import Badge from '../../components/ui/Badge';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 export default function LeaveManagement() {
   const { user } = useAuth();
@@ -20,6 +21,7 @@ export default function LeaveManagement() {
 
   const canApprove = hasPermission(user, PERMISSIONS.LEAVE_APPROVE);
   const isFetching = useFetchLoading([], 240, false);
+  const [submittingLeave, wrapLeaveSubmit] = useAsyncSubmit();
   const [modalOpen, setModalOpen] = useState(false);
   const [rejectModal, setRejectModal] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
@@ -119,7 +121,7 @@ export default function LeaveManagement() {
       />
 
       <GlassModal open={modalOpen} onClose={() => setModalOpen(false)} title="Submit Leave Request">
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={wrapLeaveSubmit(handleSubmit)} className="space-y-4">
           <GlassSelect label="Leave Type" value={form.leaveType} onChange={(e) => setForm({ ...form, leaveType: e.target.value })}>
             <option value="CASUAL">CASUAL</option>
             <option value="SICK">SICK</option>
@@ -139,7 +141,7 @@ export default function LeaveManagement() {
           />
           <div className="flex justify-end gap-2">
             <WaterPillButton variant="ghost" onClick={() => setModalOpen(false)}>Cancel</WaterPillButton>
-            <WaterPillButton type="submit">
+            <WaterPillButton type="submit" loading={submittingLeave}>
               <PlaneTakeoff className="w-4 h-4" /> Submit Request
             </WaterPillButton>
           </div>

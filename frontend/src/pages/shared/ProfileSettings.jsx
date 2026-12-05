@@ -12,6 +12,7 @@ import WaterPillButton from '../../components/glass/WaterPillButton';
 import { GlassInput } from '../../components/forms/FormControls';
 import Badge from '../../components/ui/Badge';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 export default function ProfileSettings() {
   const { user, refreshCurrentUser } = useAuth();
@@ -46,6 +47,7 @@ export default function ProfileSettings() {
   const [sandboxPreviewUrl, setSandboxPreviewUrl] = useState('');
 
   const isFetching = useFetchLoading([], 220, false);
+  const [savingProfile, wrapSaveProfile] = useAsyncSubmit();
 
   const mandatory2FA = user?.role === ROLES.FOUNDER || user?.role === ROLES.PAYOUT;
   const canEditLoginEmail = user?.role === ROLES.FOUNDER || user?.role === ROLES.ADMIN;
@@ -168,7 +170,7 @@ export default function ProfileSettings() {
 
       <div className="grid lg:grid-cols-2 gap-6 items-start">
         <LiquidGlassCard loading={isFetching} skeletonLines={6}>
-          <form onSubmit={handleSaveProfile} className="space-y-4">
+          <form onSubmit={wrapSaveProfile(handleSaveProfile)} className="space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-primary)]">
               <div>
                 <h3 className="text-base font-bold">{user?.name}</h3>
@@ -246,7 +248,7 @@ export default function ProfileSettings() {
               )}
             </div>
 
-            <WaterPillButton type="submit">
+            <WaterPillButton type="submit" loading={savingProfile}>
               <Save className="w-4 h-4" /> Save Profile &amp; 2FA Preferences
             </WaterPillButton>
           </form>

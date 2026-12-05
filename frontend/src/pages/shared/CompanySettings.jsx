@@ -13,6 +13,7 @@ import WaterPillButton from '../../components/glass/WaterPillButton';
 import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import { GlassInput } from '../../components/forms/FormControls';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 export default function CompanySettings() {
   const navigate = useNavigate();
@@ -24,6 +25,7 @@ export default function CompanySettings() {
   const [settings, setSettings] = useState(db.companySettings);
   const [confirmReset, setConfirmReset] = useState(false);
   const isFetching = useFetchLoading([], 220, false);
+  const [savingSettings, wrapSaveSettings] = useAsyncSubmit();
 
   useEffect(() => {
     setSettings(db.companySettings);
@@ -79,7 +81,7 @@ export default function CompanySettings() {
         }
       />
 
-      <form onSubmit={handleSave} className="space-y-6">
+      <form onSubmit={wrapSaveSettings(handleSave)} className="space-y-6">
         {/* Branding & Identity */}
         <LiquidGlassCard className="space-y-4" loading={isFetching} skeletonLines={5}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--border-primary)]">
@@ -256,7 +258,7 @@ export default function CompanySettings() {
               />
             </div>
             <div className="pt-2">
-              <WaterPillButton type="submit">
+              <WaterPillButton type="submit" loading={savingSettings}>
                 <Save className="w-4 h-4" /> Save All Settings
               </WaterPillButton>
             </div>

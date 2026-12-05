@@ -22,6 +22,7 @@ import Badge from '../../components/ui/Badge';
 import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
 import { DetailPageSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 const FLOW_STEPS = [
   { id: 'TODO', label: '1. To Do' },
@@ -39,6 +40,7 @@ export default function TaskDetails() {
   const [comment, setComment] = useState('');
   const [reviewNote, setReviewNote] = useState('');
   const isFetching = useFetchLoading([id], 240, false);
+  const [postingComment, wrapPostComment] = useAsyncSubmit();
 
   if (isFetching) {
     return <DetailPageSkeleton showAvatar={false} />;
@@ -235,14 +237,14 @@ export default function TaskDetails() {
               })}
             </div>
 
-            <form onSubmit={handleAddComment} className="flex gap-2">
+            <form onSubmit={wrapPostComment(handleAddComment)} className="flex gap-2">
               <GlassInput
                 className="flex-1"
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder="Write a task update or review note..."
               />
-              <WaterPillButton type="submit">
+              <WaterPillButton type="submit" loading={postingComment} loadingText="Posting...">
                 <Send className="w-4 h-4" /> Post
               </WaterPillButton>
             </form>

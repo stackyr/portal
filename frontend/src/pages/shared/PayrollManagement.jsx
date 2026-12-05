@@ -14,6 +14,7 @@ import GlassModal from '../../components/modals/GlassModal';
 import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
 import Badge from '../../components/ui/Badge';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
+import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
 export default function PayrollManagement() {
   const { user } = useAuth();
@@ -26,6 +27,7 @@ export default function PayrollManagement() {
   const isFetching = useFetchLoading([], 250);
 
   const [draftOpen, setDraftOpen] = useState(false);
+  const [savingPayroll, wrapSavePayroll] = useAsyncSubmit();
   const [reviewTarget, setReviewTarget] = useState(null);
   const [founderComment, setFounderComment] = useState('');
 
@@ -160,7 +162,7 @@ export default function PayrollManagement() {
 
       {/* Prepare Payroll Draft Modal */}
       <GlassModal open={draftOpen} onClose={() => setDraftOpen(false)} title="Prepare Employee Payroll">
-        <form onSubmit={handleCreateDraft} className="space-y-4">
+        <form onSubmit={wrapSavePayroll(handleCreateDraft)} className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-3">
             <GlassSelect label="Employee" value={form.staffId} onChange={(e) => handleSelectEmployee(e.target.value)}>
               {db.users.map((u) => (
@@ -202,7 +204,7 @@ export default function PayrollManagement() {
 
           <div className="flex justify-end gap-2">
             <WaterPillButton variant="ghost" onClick={() => setDraftOpen(false)}>Cancel</WaterPillButton>
-            <WaterPillButton type="submit">Save Payroll Entry</WaterPillButton>
+            <WaterPillButton type="submit" loading={savingPayroll}>Save Payroll Entry</WaterPillButton>
           </div>
         </form>
       </GlassModal>
