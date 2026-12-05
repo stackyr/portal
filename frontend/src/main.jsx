@@ -1,7 +1,15 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { reloadOnceForStaleAssets } from './utils/lazyWithRetry';
 import './styles/index.css';
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('vite:preloadError', (event) => {
+    event.preventDefault();
+    reloadOnceForStaleAssets();
+  });
+}
 
 if (
   typeof window !== 'undefined' &&

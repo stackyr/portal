@@ -1,4 +1,4 @@
-import React, { lazy } from 'react';
+import React from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import AuthLayout from '../layouts/AuthLayout';
 import MainLayout from '../layouts/MainLayout';
@@ -6,51 +6,52 @@ import ProtectedRoute from './ProtectedRoute';
 import { AppSplashLoader } from '../components/ui/LoadingSkeleton';
 import { PERMISSIONS, ROLES } from '../utils/permissions';
 import { useAuth } from '../contexts/AuthContext';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 
 // Auth (eager core shell + lightweight lazy reset)
 import LoginPage from '../pages/auth/LoginPage';
-const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage'));
-const TwoFactorPage = lazy(() => import('../pages/auth/TwoFactorPage'));
+const ForgotPasswordPage = lazyWithRetry(() => import('../pages/auth/ForgotPasswordPage'));
+const TwoFactorPage = lazyWithRetry(() => import('../pages/auth/TwoFactorPage'));
 
 // Shared OS (Dashboard eager; secondary routes lazy code-split)
 import PersonalDashboard from '../pages/shared/PersonalDashboard';
-const EmployeeDirectory = lazy(() => import('../pages/shared/EmployeeDirectory'));
-const EmployeeProfile = lazy(() => import('../pages/shared/EmployeeProfile'));
-const AttendanceManagement = lazy(() => import('../pages/shared/AttendanceManagement'));
-const LeaveManagement = lazy(() => import('../pages/shared/LeaveManagement'));
-const PayrollManagement = lazy(() => import('../pages/shared/PayrollManagement'));
-const PayoutPortal = lazy(() => import('../pages/shared/PayoutPortal'));
-const TeamWorkspace = lazy(() => import('../pages/shared/TeamWorkspace'));
-const WorkspaceDetail = lazy(() => import('../pages/shared/WorkspaceDetail'));
-const TaskDetails = lazy(() => import('../pages/shared/TaskDetails'));
-const NotificationCenter = lazy(() => import('../pages/shared/NotificationCenter'));
-const EmailNotificationHub = lazy(() => import('../pages/shared/EmailNotificationHub'));
-const ApprovalsCenter = lazy(() => import('../pages/shared/ApprovalsCenter'));
-const ProfileSettings = lazy(() => import('../pages/shared/ProfileSettings'));
-const CompanySettings = lazy(() => import('../pages/shared/CompanySettings'));
-const AuditLogs = lazy(() => import('../pages/shared/AuditLogs'));
-const CompanyDocumentPage = lazy(() => import('../pages/shared/CompanyDocumentPage'));
-const AppearanceSettingsPage = lazy(() => import('../pages/settings/AppearanceSettingsPage'));
+const EmployeeDirectory = lazyWithRetry(() => import('../pages/shared/EmployeeDirectory'));
+const EmployeeProfile = lazyWithRetry(() => import('../pages/shared/EmployeeProfile'));
+const AttendanceManagement = lazyWithRetry(() => import('../pages/shared/AttendanceManagement'));
+const LeaveManagement = lazyWithRetry(() => import('../pages/shared/LeaveManagement'));
+const PayrollManagement = lazyWithRetry(() => import('../pages/shared/PayrollManagement'));
+const PayoutPortal = lazyWithRetry(() => import('../pages/shared/PayoutPortal'));
+const TeamWorkspace = lazyWithRetry(() => import('../pages/shared/TeamWorkspace'));
+const WorkspaceDetail = lazyWithRetry(() => import('../pages/shared/WorkspaceDetail'));
+const TaskDetails = lazyWithRetry(() => import('../pages/shared/TaskDetails'));
+const NotificationCenter = lazyWithRetry(() => import('../pages/shared/NotificationCenter'));
+const EmailNotificationHub = lazyWithRetry(() => import('../pages/shared/EmailNotificationHub'));
+const ApprovalsCenter = lazyWithRetry(() => import('../pages/shared/ApprovalsCenter'));
+const ProfileSettings = lazyWithRetry(() => import('../pages/shared/ProfileSettings'));
+const CompanySettings = lazyWithRetry(() => import('../pages/shared/CompanySettings'));
+const AuditLogs = lazyWithRetry(() => import('../pages/shared/AuditLogs'));
+const CompanyDocumentPage = lazyWithRetry(() => import('../pages/shared/CompanyDocumentPage'));
+const AppearanceSettingsPage = lazyWithRetry(() => import('../pages/settings/AppearanceSettingsPage'));
 
 // STACKYR Web
-const WebDivisionDashboard = lazy(() => import('../pages/web/WebDivisionDashboard'));
-const ModularLibrary = lazy(() => import('../pages/web/ModularLibrary'));
-const ComponentPreview = lazy(() => import('../pages/web/ComponentPreview'));
-const ClientIntakePage = lazy(() => import('../pages/web/ClientIntakePage'));
-const QuotationBuilderPage = lazy(() => import('../pages/web/QuotationBuilderPage'));
-const DocumentReviewPage = lazy(() => import('../pages/web/DocumentReviewPage'));
-const ClientCredentialVaultPage = lazy(() => import('../pages/web/ClientCredentialVaultPage'));
+const WebDivisionDashboard = lazyWithRetry(() => import('../pages/web/WebDivisionDashboard'));
+const ModularLibrary = lazyWithRetry(() => import('../pages/web/ModularLibrary'));
+const ComponentPreview = lazyWithRetry(() => import('../pages/web/ComponentPreview'));
+const ClientIntakePage = lazyWithRetry(() => import('../pages/web/ClientIntakePage'));
+const QuotationBuilderPage = lazyWithRetry(() => import('../pages/web/QuotationBuilderPage'));
+const DocumentReviewPage = lazyWithRetry(() => import('../pages/web/DocumentReviewPage'));
+const ClientCredentialVaultPage = lazyWithRetry(() => import('../pages/web/ClientCredentialVaultPage'));
 
 // STACKYR Apps
-const AppsDivisionDashboard = lazy(() => import('../pages/apps/AppsDivisionDashboard'));
-const AppManagementStudioPage = lazy(() => import('../pages/apps/AppManagementStudioPage'));
-const AppDetailsPage = lazy(() => import('../pages/apps/AppDetailsPage'));
-const ReleasePipelinePage = lazy(() => import('../pages/apps/ReleasePipelinePage'));
-const ClosedTestingTrackerPage = lazy(() => import('../pages/apps/ClosedTestingTrackerPage'));
-const AppRevenueStudioPage = lazy(() => import('../pages/apps/AppRevenueStudioPage'));
-const MarginCalculatorPage = lazy(() => import('../pages/apps/MarginCalculatorPage'));
-const SquadBonusManagementPage = lazy(() => import('../pages/apps/SquadBonusManagementPage'));
-const MobileStarterLibraryPage = lazy(() => import('../pages/apps/MobileStarterLibraryPage'));
+const AppsDivisionDashboard = lazyWithRetry(() => import('../pages/apps/AppsDivisionDashboard'));
+const AppManagementStudioPage = lazyWithRetry(() => import('../pages/apps/AppManagementStudioPage'));
+const AppDetailsPage = lazyWithRetry(() => import('../pages/apps/AppDetailsPage'));
+const ReleasePipelinePage = lazyWithRetry(() => import('../pages/apps/ReleasePipelinePage'));
+const ClosedTestingTrackerPage = lazyWithRetry(() => import('../pages/apps/ClosedTestingTrackerPage'));
+const AppRevenueStudioPage = lazyWithRetry(() => import('../pages/apps/AppRevenueStudioPage'));
+const MarginCalculatorPage = lazyWithRetry(() => import('../pages/apps/MarginCalculatorPage'));
+const SquadBonusManagementPage = lazyWithRetry(() => import('../pages/apps/SquadBonusManagementPage'));
+const MobileStarterLibraryPage = lazyWithRetry(() => import('../pages/apps/MobileStarterLibraryPage'));
 
 function AdaptiveDocLayout() {
   const { user } = useAuth();
