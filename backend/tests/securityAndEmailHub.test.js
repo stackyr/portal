@@ -323,4 +323,64 @@ describe('Security Hardening, Email Notification Hub & Password OTP + 2FA Suite'
     const suspendedCheck = await payout.get('/api/v1/auth/me');
     expect(suspendedCheck.status).toBe(403);
   });
+
+  it('allows Founder and Admin to update any employee login email or their own email with RBAC & uniqueness guards', async () => {
+    const founderSeed = INITIAL_USERS.find((u) => u.role === 'FOUNDER');
+    const founder = await loginAs(
+      'aarav@stackyr.io',
+      'NewStrongPassword!9',
+      authenticator.generate(founderSeed.totpSecret)
+    );
+    const admin = await loginAs('vikram@stackyr.io');
+    const hr = await loginAs('neha@stackyr.io');
+    const staff = await loginAs('meera@stackyr.io');
+
+    // STAFF & HR cannot change login emails (403)
+    expect((await staff.patch('/api/v1/employees/usr_staff_apps').send({ email: 'staff-new@stackyr.io' })).status).toBe(403);
+    expect((await hr.patch('/api/v1/employees/usr_staff_apps').send({ email: 'hr-hack@stackyr.io' })).status).toBe(403);
+
+    // ADMIN cannot change FOUNDER email (403)
+    expect((await admin.patch('/api/v1/employees/usr_founder').send({ email: 'hijack@stackyr.io' })).status).toBe(403);
+
+    // ADMIN CAN change their own login email AND another employee's email
+    const adminSelf = await admin
+      .patch('/api/v1/employees/usr_admin_web')
+      .send({ email: 'vikram.lead@stackyr.io' });
+    expect(adminSelf.status).toBe(200);
+    expect(adminSelf.body.data.email).toBe('vikram.lead@stackyr.io');
+
+    const adminOther = await admin
+      .patch('/api/v1/employees/usr_staff_apps')
+      .send({ email: 'meera.android@stackyr.io' });
+    expect(adminOther.status).toBe(200);
+    expect(adminOther.body.data.email).toBe('meera.android@stackyr.io');
+
+    // Other employee's old session revoked after email rotation
+    expect((await staff.get('/api/v1/auth/me')).status).toBe(401);
+
+    // Duplicate email rejected (409)
+    const dupRes = await founder
+      .patch('/api/v1/employees/usr_hr')
+      .send({ email: 'vikram.lead@stackyr.io' });
+    expect(dupRes.status).toBe(409);
+
+    // FOUNDER CAN change their own login email & authenticate with the new email
+    clearTestEmailOutbox();
+    const founderSelf = await founder
+      .patch('/api/v1/employees/usr_founder')
+      .send({ email: 'founder@stackyr.bond' });
+    expect(founderSelf.status).toBe(200);
+    expect(founderSelf.body.data.email).toBe('founder@stackyr.bond');
+
+    const alertMail = getTestEmailOutbox().find((m) => m.subject.includes('Login Email'));
+    expect(alertMail?.recipients).toContain('aarav@stackyr.io');
+    expect(alertMail?.recipients).toContain('founder@stackyr.bond');
+
+    const newEmailLogin = await loginAs(
+      'founder@stackyr.bond',
+      'NewStrongPassword!9',
+      authenticator.generate(founderSeed.totpSecret)
+    );
+    expect((await newEmailLogin.get('/api/v1/auth/me')).body.data.user.email).toBe('founder@stackyr.bond');
+  });
 });

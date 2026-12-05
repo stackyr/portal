@@ -31,6 +31,8 @@ export default function EmployeeProfile() {
 
   const target = db.users.find((u) => u.id === id) || db.users[0];
   const canEdit = hasPermission(user, PERMISSIONS.EMPLOYEE_MANAGE);
+  const canEditTargetEmail =
+    (user?.role === ROLES.FOUNDER || (user?.role === ROLES.ADMIN && target?.role !== ROLES.FOUNDER));
   const canSeeSalary = canViewEmployeeSalary(user, target);
   const canSeeProfile = canViewEmployeeProfile(user, target, db.workspaces);
   const canSeeAttendance =
@@ -39,6 +41,8 @@ export default function EmployeeProfile() {
   const [editing, setEditing] = useState(false);
   const isFetching = useFetchLoading([id], 260, false);
   const [form, setForm] = useState({
+    name: target.name,
+    email: target.email,
     designation: target.designation,
     division: target.division,
     status: target.status,
@@ -49,6 +53,8 @@ export default function EmployeeProfile() {
 
   useEffect(() => {
     setForm({
+      name: target.name,
+      email: target.email,
       designation: target.designation,
       division: target.division,
       status: target.status,
@@ -57,7 +63,7 @@ export default function EmployeeProfile() {
       profileImage: target.profileImage || '',
     });
     setEditing(false);
-  }, [target.id]);
+  }, [target.id, target.name, target.email, target.designation, target.division, target.status, target.baseSalary, target.role, target.profileImage]);
 
   if (isFetching) {
     return <DetailPageSkeleton showAvatar />;
@@ -84,12 +90,16 @@ export default function EmployeeProfile() {
   const handleSave = async (e) => {
     e.preventDefault();
     try {
-      await runAction(service.updateEmployee, user, target.id, {
+      const payload = {
         ...form,
         baseSalary: Number(form.baseSalary),
-      });
+      };
+      if (!canEditTargetEmail) {
+        delete payload.email;
+      }
+      await runAction(service.updateEmployee, user, target.id, payload);
       if (target.id === user.id) await refreshCurrentUser();
-      toast.success('Profile Updated', `Saved changes for ${target.name}.`);
+      toast.success('Profile Updated', `Saved changes for ${form.name || target.name}.`);
       setEditing(false);
     } catch (err) {
       toast.error('Update Failed', err.message);
@@ -160,6 +170,16 @@ export default function EmployeeProfile() {
                 user={{ ...target, profileImage: form.profileImage }}
                 onChange={(url) => setForm({ ...form, profileImage: url })}
               />
+              <GlassInput label="Full Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              {canEditTargetEmail && (
+                <GlassInput
+                  label="Login Email ID"
+                  type="email"
+                  required
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                />
+              )}
               <GlassInput label="Designation" value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} />
               <GlassSelect label="Division" value={form.division} onChange={(e) => setForm({ ...form, division: e.target.value })}>
                 <option value="WEB">WEB</option>

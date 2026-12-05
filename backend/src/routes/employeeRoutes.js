@@ -56,7 +56,28 @@ router.post(
   createEmployee
 );
 
-router.patch('/:id', updateEmployee);
+router.patch(
+  '/:id',
+  validate({
+    body: z
+      .object({
+        name: z.string().min(2).optional(),
+        email: z.string().email().optional(),
+        phone: z.string().optional(),
+        designation: z.string().optional(),
+        division: z.enum(['WEB', 'APPS', 'ALL']).optional(),
+        assignedDivisions: z.array(z.string()).optional(),
+        status: z.enum(['ACTIVE', 'ON_LEAVE', 'INACTIVE', 'SUSPENDED']).optional(),
+        role: z.enum(['FOUNDER', 'PAYOUT', 'HR', 'ADMIN', 'STAFF']).optional(),
+        baseSalary: z.coerce.number().min(0).optional(),
+        twoFactorEnabled: z.boolean().optional(),
+        profileImage: z.string().optional(),
+        avatarColor: z.string().optional(),
+      })
+      .passthrough(),
+  }),
+  updateEmployee
+);
 router.post('/:id/avatar', imageUpload.single('avatar'), uploadEmployeeAvatar);
 
 export default router;

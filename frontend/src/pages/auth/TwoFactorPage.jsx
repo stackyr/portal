@@ -13,7 +13,7 @@ export default function TwoFactorPage() {
   const navigate = useNavigate();
   const { user, pending2FAUser, verify2FA, setPending2FAUser } = useAuth();
   const { toast } = useToast();
-  const [code, setCode] = useState('123456');
+  const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [verifying, setVerifying] = useState(false);
 
@@ -78,7 +78,7 @@ export default function TwoFactorPage() {
       <div className="relative z-10 space-y-1">
         <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">Enter Authenticator Code</h1>
         <p className="text-xs text-[var(--text-secondary)]">
-          Enter your 6-digit TOTP verification code (sandbox: <code className="text-[var(--accent-primary)] font-mono">123456</code>).
+          Enter the 6-digit TOTP verification code from your authenticator app.
         </p>
       </div>
 
@@ -89,7 +89,7 @@ export default function TwoFactorPage() {
           maxLength={6}
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-          placeholder="123456"
+          placeholder="000000"
           inputClassName="py-3 font-mono text-lg tracking-[0.35em] text-center bg-white/[0.04]"
         />
         {error && (

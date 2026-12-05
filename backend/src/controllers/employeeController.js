@@ -4,6 +4,7 @@ import { uploadObject } from '../config/storage.js';
 import { ApiError } from '../middleware/errorHandler.js';
 import { Attendance, User, Workspace } from '../models/index.js';
 import { appendAudit } from '../services/auditService.js';
+import { sendPortalEmail } from '../services/emailService.js';
 import { pushNotification } from '../services/notificationService.js';
 import {
   canViewEmployeeProfile,
@@ -142,19 +143,92 @@ export const updateEmployee = asyncHandler(async (req, res) => {
     throw new ApiError(403, 'Only Founder can change employee roles.');
   }
 
-  // Never allow client overwrite of auth hashes through profile endpoint
+  // Never allow client overwrite of auth hashes or OTP/token internals through profile endpoint
   delete updates.passwordHash;
   delete updates.totpSecretEncrypted;
   delete updates.password;
+  delete updates.tokenVersion;
+  delete updates.passwordChangeCodeHash;
+  delete updates.passwordChangeCodeExpiresAt;
+  delete updates.passwordChangeAttempts;
+  delete updates.passwordResetTokenHash;
+  delete updates.passwordResetExpiresAt;
+  delete updates.passwordResetAttempts;
 
   const prevRole = targetDoc.role;
   const prevName = targetDoc.name;
+  const prevEmail = targetDoc.email;
+
+  if (updates.email !== undefined) {
+    const nextEmail = String(updates.email).trim().toLowerCase();
+    if (nextEmail !== prevEmail) {
+      if (req.user.role !== ROLES.FOUNDER && req.user.role !== ROLES.ADMIN) {
+        throw new ApiError(403, 'Only Founder or Admin can change login email addresses.');
+      }
+      if (targetDoc.role === ROLES.FOUNDER && req.user.role !== ROLES.FOUNDER) {
+        throw new ApiError(403, 'Only Founder can modify the Founder login email address.');
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+        throw new ApiError(400, 'Please provide a valid login email address.');
+      }
+      const duplicate = await User.findOne({ email: nextEmail, _id: { $ne: id } }).lean();
+      if (duplicate) {
+        throw new ApiError(409, 'Another user is already registered with this login email.');
+      }
+      updates.email = nextEmail;
+      if (req.user.id !== id) {
+        targetDoc.tokenVersion = Number(targetDoc.tokenVersion || 0) + 1;
+      }
+    } else {
+      delete updates.email;
+    }
+  }
 
   Object.assign(targetDoc, updates);
   await targetDoc.save();
   const safe = targetDoc.toJSON();
 
-  if (updates.role && updates.role !== prevRole) {
+  if (safe.email !== prevEmail) {
+    await appendAudit({
+      actor: req.user,
+      action: 'LOGIN_EMAIL_CHANGED',
+      resourceType: 'User',
+      resourceId: id,
+      metadata: `Login email changed from ${prevEmail} to ${safe.email}`,
+      req,
+    });
+    await pushNotification({
+      recipientRoles: ['FOUNDER'],
+      recipientUserIds: [id],
+      division: safe.division,
+      category: 'STATUS',
+      type: 'LOGIN_EMAIL_CHANGED',
+      title: 'Login Email Address Updated',
+      message: `${req.user.name} (${req.user.role}) updated login email for ${safe.name} from ${prevEmail} to ${safe.email}.`,
+      link: req.user.id === id ? '/settings/profile' : `/employees/${id}`,
+      emailPriority: 'HIGH',
+      sendEmail: false,
+    });
+    await sendPortalEmail({
+      to: [prevEmail, safe.email],
+      subject: '[STACKYR Security] Login Email Address Updated',
+      headline: 'Your Account Login Email Was Updated',
+      badgeText: 'SECURITY UPDATE',
+      templateKey: 'SECURITY_ADVISORY',
+      category: 'SECURITY',
+      priority: 'HIGH',
+      bodyText: `${req.user.name} (${req.user.role}) updated the login email for ${safe.name}. Future sign-ins must use ${safe.email}.`,
+      highlights: [
+        { label: 'Previous Email', value: prevEmail },
+        { label: 'New Login Email', value: safe.email },
+        { label: 'Changed By', value: `${req.user.name} (${req.user.role})` },
+      ],
+      ctaLabel: 'Open Profile Settings',
+      ctaPath: '/settings/profile',
+      sentByUser: req.user,
+      metadataSummary: `Login email updated for ${safe.id}`,
+    });
+  } else if (updates.role && updates.role !== prevRole) {
     await appendAudit({
       actor: req.user,
       action: 'ROLE_CHANGED',

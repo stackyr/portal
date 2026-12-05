@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ExternalLink, KeyRound, Lock, MailCheck, Save, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
@@ -18,9 +18,17 @@ export default function ProfileSettings() {
   const { runAction, service } = useData();
   const { toast } = useToast();
 
+  const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [profileImage, setProfileImage] = useState(user?.profileImage || '');
   const [twoFA, setTwoFA] = useState(Boolean(user?.twoFactorEnabled));
+
+  useEffect(() => {
+    setEmail(user?.email || '');
+    setPhone(user?.phone || '');
+    setProfileImage(user?.profileImage || '');
+    setTwoFA(Boolean(user?.twoFactorEnabled));
+  }, [user?.email, user?.phone, user?.profileImage, user?.twoFactorEnabled]);
   const [provisioning2FA, setProvisioning2FA] = useState(false);
   const [setupSecretInfo, setSetupSecretInfo] = useState(null);
 
@@ -38,6 +46,7 @@ export default function ProfileSettings() {
   const isFetching = useFetchLoading([], 220, false);
 
   const mandatory2FA = user?.role === ROLES.FOUNDER || user?.role === ROLES.PAYOUT;
+  const canEditLoginEmail = user?.role === ROLES.FOUNDER || user?.role === ROLES.ADMIN;
   const requires2FAForPassword = mandatory2FA || Boolean(user?.twoFactorEnabled) || twoFA;
 
   const handlePhotoChange = async (dataUrl) => {
@@ -54,9 +63,12 @@ export default function ProfileSettings() {
     e.preventDefault();
     try {
       const updates = { phone, profileImage, twoFactorEnabled: mandatory2FA ? true : twoFA };
+      if (canEditLoginEmail && email.trim()) {
+        updates.email = email.trim().toLowerCase();
+      }
       await runAction(service.updateEmployee, user, user.id, updates);
       await refreshCurrentUser();
-      toast.success('Profile Saved', 'Contact and 2FA preferences updated.');
+      toast.success('Profile Saved', 'Login email, contact details & 2FA preferences updated.');
     } catch (err) {
       toast.error('Error', err.message);
     }
@@ -157,6 +169,17 @@ export default function ProfileSettings() {
             </div>
 
             <ProfilePhotoPicker user={{ ...user, profileImage }} onChange={handlePhotoChange} />
+
+            {canEditLoginEmail && (
+              <GlassInput
+                label="Login Email ID (Founder / Admin Editable)"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@company.com"
+              />
+            )}
 
             <GlassInput label="Phone Number" value={phone} onChange={(e) => setPhone(e.target.value)} />
 
