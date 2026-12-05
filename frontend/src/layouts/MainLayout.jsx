@@ -1,7 +1,7 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Bell, ClipboardCheck, Layers, LayoutDashboard, Menu, Palette } from 'lucide-react';
+import { ArrowDown, Bell, ClipboardCheck, Layers, LayoutDashboard, Loader2, Menu, Palette, RefreshCw } from 'lucide-react';
 import FloatingOrbs from '../components/glass/FloatingOrbs';
 import TopGlassBar from './TopGlassBar';
 import SideGlassNav from './SideGlassNav';
@@ -12,14 +12,20 @@ import { useDivision } from '../contexts/DivisionContext';
 import { canAccessApprovalsHub, hasPermission, isNotificationForUser, PERMISSIONS } from '../utils/permissions';
 import { PageLoadingScreen, TopProgressBar } from '../components/ui/LoadingSkeleton';
 
+const PULL_THRESHOLD = 54;
+
 export default function MainLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const { prefs } = useTheme();
-  const { user } = useAuth();
-  const { db, isFetching } = useData();
+  const { user, refreshCurrentUser } = useAuth();
+  const { db, isFetching, refresh } = useData();
   const { division } = useDivision();
   const location = useLocation();
   const mainRef = useRef(null);
+  const touchStartYRef = useRef(0);
+  const pullArmedRef = useRef(false);
+  const [pullDistance, setPullDistance] = useState(0);
+  const [pullRefreshing, setPullRefreshing] = useState(false);
   const isInstant = prefs.animationMode === 'none';
 
   useEffect(() => {
@@ -27,6 +33,53 @@ export default function MainLayout() {
       mainRef.current.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, [location.pathname, division]);
+
+  const handleTouchStart = (e) => {
+    if (pullRefreshing) return;
+    if (!mainRef.current || mainRef.current.scrollTop > 1) return;
+    if (e.touches?.length !== 1) return;
+    if (e.target?.closest?.('[role="dialog"], input, textarea, select')) return;
+    touchStartYRef.current = e.touches[0].clientY;
+    pullArmedRef.current = true;
+  };
+
+  const handleTouchMove = (e) => {
+    if (!pullArmedRef.current || pullRefreshing) return;
+    if (!mainRef.current || mainRef.current.scrollTop > 1) {
+      pullArmedRef.current = false;
+      if (pullDistance !== 0) setPullDistance(0);
+      return;
+    }
+    const dy = e.touches[0].clientY - touchStartYRef.current;
+    if (dy <= 0) {
+      if (pullDistance !== 0) setPullDistance(0);
+      return;
+    }
+    if (dy > 8) {
+      const resisted = Math.min(86, Math.round((dy - 8) * 0.48));
+      setPullDistance(resisted);
+    }
+  };
+
+  const handleTouchEnd = async () => {
+    if (!pullArmedRef.current) return;
+    pullArmedRef.current = false;
+    if (pullDistance >= PULL_THRESHOLD && !pullRefreshing) {
+      setPullRefreshing(true);
+      setPullDistance(52);
+      try {
+        navigator.vibrate?.(12);
+      } catch {}
+      try {
+        await Promise.all([refresh(true), refreshCurrentUser()]);
+      } finally {
+        setPullRefreshing(false);
+        setPullDistance(0);
+      }
+      return;
+    }
+    setPullDistance(0);
+  };
 
   const canWorkspaces = hasPermission(user, PERMISSIONS.WORKSPACE_READ);
 
@@ -43,7 +96,44 @@ export default function MainLayout() {
       >
         <SideGlassNav mobileOpen={mobileNavOpen} onCloseMobile={() => setMobileNavOpen(false)} />
 
-        <main ref={mainRef} className="flex-1 min-w-0 h-full overflow-y-auto glass-scroll touch-pan-y overscroll-y-contain p-5 sm:p-6 lg:p-8 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10">
+        <main
+          ref={mainRef}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+          onTouchCancel={handleTouchEnd}
+          className="flex-1 min-w-0 h-full overflow-y-auto glass-scroll touch-pan-y overscroll-y-contain p-5 sm:p-6 lg:p-8 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10"
+        >
+          {(pullDistance > 0 || pullRefreshing) && (
+            <div
+              className="flex items-center justify-center overflow-hidden transition-[height,opacity] duration-150 ease-out"
+              style={{ height: `${pullDistance}px`, opacity: Math.min(1, pullDistance / 36) }}
+              aria-live="polite"
+            >
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--surface-elevated)] border border-[var(--border-primary)] shadow-lg text-xs font-semibold text-[var(--text-primary)]">
+                {pullRefreshing ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 text-[var(--accent-primary)] animate-spin" />
+                    <span>Refreshing workspace...</span>
+                  </>
+                ) : pullDistance >= PULL_THRESHOLD ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                    <span className="text-[var(--accent-primary)]">Release to refresh</span>
+                  </>
+                ) : (
+                  <>
+                    <ArrowDown
+                      className="w-3.5 h-3.5 text-[var(--text-secondary)] transition-transform"
+                      style={{ transform: `rotate(${Math.min(180, (pullDistance / PULL_THRESHOLD) * 180)}deg)` }}
+                    />
+                    <span className="text-[var(--text-secondary)]">Pull to refresh</span>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className={prefs.contentWidth === 'boxed' ? 'max-w-7xl mx-auto' : 'max-w-[1600px] mx-auto'}>
             <motion.div
               key={location.pathname}

@@ -3,10 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import {
   Bell,
   CheckCheck,
+  Download,
   LogOut,
   Menu,
   Palette,
   Search,
+  Share,
   Sparkles,
   User,
   Layers,
@@ -19,6 +21,8 @@ import { useDivision } from '../contexts/DivisionContext';
 import { useData } from '../contexts/DataContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastContext';
+import { usePwaInstall } from '../hooks/usePwaInstall';
+import WaterPillButton from '../components/glass/WaterPillButton';
 import {
   canAccessApprovalsHub,
   canAccessDivision,
@@ -47,6 +51,7 @@ export default function TopGlassBar({ onOpenMobileNav }) {
   const { db, runAction, service } = useData();
   const { allThemes, activeTheme, selectTheme, prefs } = useTheme();
   const { toast } = useToast();
+  const { isInstalled, isIos, canInstallNative, guideOpen, setGuideOpen, triggerInstall } = usePwaInstall();
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -225,6 +230,25 @@ export default function TopGlassBar({ onOpenMobileNav }) {
               Ctrl K
             </kbd>
           </button>
+
+          {/* App Install Button (Mobile + Desktop PWA) */}
+          {!isInstalled && (
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await triggerInstall();
+                if (res?.outcome === 'accepted') {
+                  toast.success('STACKYR Installed', 'App added to your device home screen.');
+                }
+              }}
+              aria-label="Install STACKYR App"
+              title="Install STACKYR OS as App"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-[var(--accent-primary)]/15 border border-[var(--accent-primary)]/40 hover:bg-[var(--accent-primary)]/25 text-xs font-semibold text-[var(--accent-primary)] transition cursor-pointer shrink-0"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span className="hidden xs:inline sm:inline">Install App</span>
+            </button>
+          )}
 
           {/* Water-Drop Notification Bell */}
           <GlassDropdown
@@ -480,6 +504,72 @@ export default function TopGlassBar({ onOpenMobileNav }) {
               <Badge tone="cyan">{res.type}</Badge>
             </button>
           ))}
+        </div>
+      </GlassModal>
+
+      {/* Mobile & Browser App Install Guide Modal */}
+      <GlassModal
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        title="Install STACKYR OS App"
+        subtitle="Add STACKYR to your phone or desktop home screen with native standalone window"
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4">
+          <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-[var(--surface-secondary)] border border-[var(--border-primary)]">
+            <img src="/icons/icon-192.png" alt="STACKYR App Icon" className="w-12 h-12 rounded-2xl shadow-lg shrink-0" />
+            <div>
+              <div className="text-sm font-bold text-[var(--text-primary)]">STACKYR Master OS</div>
+              <div className="text-xs text-[var(--text-secondary)]">Fast launch • Full-screen app icon • Real-time sync</div>
+            </div>
+          </div>
+
+          {isIos ? (
+            <ol className="space-y-2.5 text-xs text-[var(--text-secondary)] list-decimal pl-5">
+              <li>
+                Tap the <strong className="text-[var(--text-primary)] inline-flex items-center gap-1"><Share className="w-3.5 h-3.5 text-[var(--accent-primary)]" /> Share</strong> button in Safari&apos;s toolbar.
+              </li>
+              <li>
+                Scroll down and tap <strong className="text-[var(--text-primary)]">Add to Home Screen</strong>.
+              </li>
+              <li>
+                Tap <strong className="text-[var(--text-primary)]">Add</strong> in the top-right corner to install STACKYR OS.
+              </li>
+            </ol>
+          ) : (
+            <ol className="space-y-2.5 text-xs text-[var(--text-secondary)] list-decimal pl-5">
+              <li>
+                {canInstallNative
+                  ? 'Tap Install Now below to confirm native browser installation.'
+                  : 'Open your browser menu (⋮ in Chrome/Android Edge or install icon in the address bar).'}
+              </li>
+              <li>
+                Tap <strong className="text-[var(--text-primary)]">Install app</strong> or <strong className="text-[var(--text-primary)]">Add to Home screen</strong>.
+              </li>
+              <li>
+                Launch <strong className="text-[var(--text-primary)]">STACKYR OS</strong> directly from your home screen with its app icon.
+              </li>
+            </ol>
+          )}
+
+          <div className="flex justify-end gap-2 pt-1">
+            <WaterPillButton variant="ghost" onClick={() => setGuideOpen(false)}>
+              Close
+            </WaterPillButton>
+            {canInstallNative && (
+              <WaterPillButton
+                onClick={async () => {
+                  const res = await triggerInstall();
+                  if (res?.outcome === 'accepted') {
+                    setGuideOpen(false);
+                    toast.success('STACKYR Installed', 'App added to your device.');
+                  }
+                }}
+              >
+                <Download className="w-4 h-4" /> Install Now
+              </WaterPillButton>
+            )}
+          </div>
         </div>
       </GlassModal>
     </>
