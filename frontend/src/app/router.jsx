@@ -24,6 +24,7 @@ import TeamWorkspace from '../pages/shared/TeamWorkspace';
 import WorkspaceDetail from '../pages/shared/WorkspaceDetail';
 import TaskDetails from '../pages/shared/TaskDetails';
 import NotificationCenter from '../pages/shared/NotificationCenter';
+import EmailNotificationHub from '../pages/shared/EmailNotificationHub';
 import ApprovalsCenter from '../pages/shared/ApprovalsCenter';
 import ProfileSettings from '../pages/shared/ProfileSettings';
 import CompanySettings from '../pages/shared/CompanySettings';
@@ -146,6 +147,14 @@ export default function AppRouter() {
             }
           />
           <Route path="/notifications" element={<NotificationCenter />} />
+          <Route
+            path="/email-hub"
+            element={
+              <ProtectedRoute permissions={[PERMISSIONS.EMAIL_HUB_SEND]}>
+                <EmailNotificationHub />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/approvals" element={<ApprovalsCenter />} />
           <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />
           <Route path="/settings/profile" element={<ProfileSettings />} />

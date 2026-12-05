@@ -1,6 +1,7 @@
 import { ApiError } from '../middleware/errorHandler.js';
 import { User, VaultCredential } from '../models/index.js';
 import { appendAudit } from '../services/auditService.js';
+import { pushNotification } from '../services/notificationService.js';
 import {
   decryptVaultSecret,
   encryptVaultSecret,
@@ -64,6 +65,17 @@ export const revealVaultSecret = asyncHandler(async (req, res) => {
       metadata: 'Invalid 6-digit TOTP 2FA verification code attempted on vault reveal',
       req,
     });
+    await pushNotification({
+      recipientRoles: ['FOUNDER'],
+      recipientUserIds: [req.user.id],
+      division: 'ALL',
+      category: 'STATUS',
+      type: 'VAULT_REVEAL_DENIED',
+      title: 'Security Alert: Failed Vault Unlock Attempt',
+      message: `${req.user.name} (${req.user.role}) entered an invalid 2FA code while attempting to unlock a vault credential.`,
+      link: '/audit-logs',
+      emailPriority: 'CRITICAL',
+    });
     throw new ApiError(401, 'Invalid 6-digit TOTP 2FA verification code.');
   }
 
@@ -84,6 +96,18 @@ export const revealVaultSecret = asyncHandler(async (req, res) => {
     resourceId: item.id,
     metadata: `2FA verified secret reveal for "${item.label}" (value masked in log)`,
     req,
+  });
+
+  await pushNotification({
+    recipientRoles: ['FOUNDER'],
+    recipientUserIds: [req.user.id],
+    division: item.division || 'ALL',
+    category: 'STATUS',
+    type: 'VAULT_SECRET_REVEALED',
+    title: 'Vault Credential Decrypted',
+    message: `${req.user.name} decrypted "${item.label}" (${item.provider} • ${item.environment}) after TOTP 2FA verification.`,
+    link: item.division === 'APPS' ? '/apps/vault' : '/web/vault',
+    emailPriority: 'HIGH',
   });
 
   return res.json({ data: { id: item.id, secretValue } });

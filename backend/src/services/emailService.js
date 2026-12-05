@@ -1,0 +1,478 @@
+import nodemailer from 'nodemailer';
+import { env } from '../config/env.js';
+import { CompanySettings, EmailLog } from '../models/index.js';
+import { decryptSettingSecret } from './vaultCryptoService.js';
+import { uid } from '../utils/uid.js';
+
+let cachedEtherealAccount = null;
+const testEmailOutbox = [];
+
+export function getTestEmailOutbox() {
+  return testEmailOutbox;
+}
+
+export function clearTestEmailOutbox() {
+  testEmailOutbox.length = 0;
+}
+
+export function escapeHtml(value = '') {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function sanitizeCtaUrl(rawUrl, fallbackBase = env.PORTAL_URL || 'http://localhost:5173') {
+  const input = String(rawUrl || '').trim();
+  if (!input) return '';
+  if (input.startsWith('/')) {
+    const base = String(fallbackBase || 'http://localhost:5173').replace(/\/+$/, '');
+    return `${base}${input}`;
+  }
+  try {
+    const parsed = new URL(input);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+export const EMAIL_TEMPLATES = [
+  {
+    key: 'EXECUTIVE_ANNOUNCEMENT',
+    label: 'Executive Announcement',
+    defaultBadge: 'ANNOUNCEMENT',
+    defaultSubject: 'Official STACKYR OS Announcement',
+  },
+  {
+    key: 'SECURITY_ADVISORY',
+    label: 'Security & Governance Alert',
+    defaultBadge: 'SECURITY ALERT',
+    defaultSubject: 'Security Advisory — Action Required',
+  },
+  {
+    key: 'PROJECT_RELEASE_UPDATE',
+    label: 'Project & Release Milestone',
+    defaultBadge: 'DELIVERY UPDATE',
+    defaultSubject: 'Division Milestone & Release Update',
+  },
+  {
+    key: 'HR_PAYROLL_NOTICE',
+    label: 'People, Payroll & Compliance',
+    defaultBadge: 'FINANCE & HR',
+    defaultSubject: 'Payroll / HR Governance Notice',
+  },
+  {
+    key: 'CUSTOM_PRO',
+    label: 'Custom Executive Dispatch',
+    defaultBadge: 'STACKYR DISPATCH',
+    defaultSubject: 'STACKYR Workspace Communication',
+  },
+];
+
+function resolvePresetDefaults(provider, overrides = {}) {
+  switch (provider) {
+    case 'GMAIL_SMTP':
+      return {
+        host: overrides.smtpHost || 'smtp.gmail.com',
+        port: Number(overrides.smtpPort) || 465,
+        secure: overrides.smtpSecure ?? true,
+      };
+    case 'BREVO_SMTP':
+      return {
+        host: overrides.smtpHost || 'smtp-relay.brevo.com',
+        port: Number(overrides.smtpPort) || 587,
+        secure: overrides.smtpSecure ?? false,
+      };
+    case 'MAILTRAP_SMTP':
+      return {
+        host: overrides.smtpHost || 'sandbox.smtp.mailtrap.io',
+        port: Number(overrides.smtpPort) || 587,
+        secure: overrides.smtpSecure ?? false,
+      };
+    case 'CUSTOM_SMTP':
+    default:
+      return {
+        host: overrides.smtpHost || env.SMTP_HOST || '',
+        port: Number(overrides.smtpPort) || env.SMTP_PORT || 587,
+        secure: overrides.smtpSecure ?? env.SMTP_SECURE ?? false,
+      };
+  }
+}
+
+export async function getEffectiveEmailConfig() {
+  let settingsDoc = null;
+  try {
+    settingsDoc = await CompanySettings.findById('global').lean();
+  } catch {
+    settingsDoc = null;
+  }
+
+  const dbEmail = settingsDoc?.emailSettings || {};
+  const companyName = settingsDoc?.companyName || 'STACKYR Technologies Pvt. Ltd.';
+  const portalUrl = dbEmail.portalUrl || env.PORTAL_URL || 'http://localhost:5173';
+  const dbPass = dbEmail.smtpPassEncrypted ? decryptSettingSecret(dbEmail.smtpPassEncrypted) : '';
+
+  const smtpUser = dbEmail.smtpUser || env.SMTP_USER || '';
+  const smtpPass = dbPass || env.SMTP_PASS || '';
+  const requestedProvider = dbEmail.provider || env.EMAIL_PROVIDER || 'AUTO_FREE';
+  const preset = resolvePresetDefaults(requestedProvider, dbEmail);
+
+  const hasCustomCredentials = Boolean(preset.host && smtpUser && smtpPass);
+  const provider =
+    requestedProvider === 'ETHEREAL_FREE'
+      ? 'ETHEREAL_FREE'
+      : hasCustomCredentials
+      ? requestedProvider === 'AUTO_FREE'
+        ? preset.host.includes('gmail')
+          ? 'GMAIL_SMTP'
+          : 'CUSTOM_SMTP'
+        : requestedProvider
+      : 'ETHEREAL_FREE';
+
+  const defaultAlerts = {
+    approvals: true,
+    payrollAndPayout: true,
+    tasksAndWorkspaces: true,
+    leavesAndAttendance: true,
+    appsAndReleases: true,
+    webAndQuotations: true,
+    securityAndAuth: true,
+    companyUpdates: true,
+  };
+
+  return {
+    enabled: (dbEmail.enabled ?? true) && env.EMAIL_ENABLED,
+    provider,
+    smtpHost: preset.host,
+    smtpPort: preset.port,
+    smtpSecure: preset.secure,
+    smtpUser,
+    smtpPass,
+    hasSmtpPassword: Boolean(smtpPass),
+    fromName: dbEmail.fromName || env.SMTP_FROM_NAME || 'STACKYR Master OS',
+    fromEmail: dbEmail.fromEmail || smtpUser || env.SMTP_FROM_EMAIL || 'noreply@stackyr.io',
+    portalUrl,
+    companyName,
+    portalAlerts: { ...defaultAlerts, ...(dbEmail.portalAlerts || {}) },
+  };
+}
+
+async function createNodemailerTransport(cfg) {
+  if (env.isTest) {
+    return {
+      transporter: nodemailer.createTransport({ jsonTransport: true }),
+      providerLabel: `${cfg.provider}_TEST`,
+      isEthereal: false,
+    };
+  }
+
+  if (cfg.provider !== 'ETHEREAL_FREE' && cfg.smtpHost && cfg.smtpUser && cfg.smtpPass) {
+    const transporter = nodemailer.createTransport({
+      host: cfg.smtpHost,
+      port: Number(cfg.smtpPort) || 587,
+      secure: Boolean(cfg.smtpSecure),
+      auth: {
+        user: cfg.smtpUser,
+        pass: cfg.smtpPass,
+      },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+    });
+    return {
+      transporter,
+      providerLabel: cfg.provider,
+      isEthereal: false,
+    };
+  }
+
+  // Free zero-config Ethereal SMTP test account for dev/sandbox when real SMTP credentials aren't added yet
+  try {
+    if (!cachedEtherealAccount) {
+      cachedEtherealAccount = await nodemailer.createTestAccount();
+    }
+    const transporter = nodemailer.createTransport({
+      host: cachedEtherealAccount.smtp.host,
+      port: cachedEtherealAccount.smtp.port,
+      secure: cachedEtherealAccount.smtp.secure,
+      auth: {
+        user: cachedEtherealAccount.user,
+        pass: cachedEtherealAccount.pass,
+      },
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+    });
+    return {
+      transporter,
+      providerLabel: 'ETHEREAL_FREE',
+      isEthereal: true,
+    };
+  } catch {
+    return {
+      transporter: nodemailer.createTransport({ jsonTransport: true }),
+      providerLabel: 'LOCAL_SANDBOX_FALLBACK',
+      isEthereal: false,
+    };
+  }
+}
+
+export function renderProfessionalEmail({
+  companyName = 'STACKYR Technologies Pvt. Ltd.',
+  badgeText = 'NOTIFICATION',
+  priority = 'NORMAL',
+  headline,
+  bodyText = '',
+  highlights = [],
+  otpCode = '',
+  ctaLabel = '',
+  ctaUrl = '',
+  footerNote = 'Automated transactional dispatch from STACKYR Master Operating System.',
+}) {
+  const accentColor =
+    priority === 'CRITICAL' ? '#F43F5E' : priority === 'HIGH' ? '#F59E0B' : '#22D3EE';
+  const safeCompany = escapeHtml(companyName);
+  const safeBadge = escapeHtml(badgeText || 'NOTIFICATION');
+  const safeHeadline = escapeHtml(headline || 'STACKYR Notification');
+  const safeParagraphs = String(bodyText || '')
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map(
+      (p) =>
+        `<p style="margin:0 0 14px 0;color:#CBD5E1;font-size:14px;line-height:1.65;">${escapeHtml(p).replace(/\n/g, '<br/>')}</p>`
+    )
+    .join('');
+
+  const safeHighlights =
+    Array.isArray(highlights) && highlights.length > 0
+      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;background:#0F172A;border:1px solid #1E293B;border-radius:12px;">
+          ${highlights
+            .filter((h) => h && h.label)
+            .map(
+              (h) => `<tr>
+                <td style="padding:10px 14px;border-bottom:1px solid #1E293B;color:#94A3B8;font-size:12px;font-weight:600;width:36%;">${escapeHtml(h.label)}</td>
+                <td style="padding:10px 14px;border-bottom:1px solid #1E293B;color:#F8FAFC;font-size:13px;font-weight:600;">${escapeHtml(h.value)}</td>
+              </tr>`
+            )
+            .join('')}
+        </table>`
+      : '';
+
+  const otpBlock = otpCode
+    ? `<div style="margin:22px 0;padding:18px 20px;text-align:center;background:#091527;border:1px solid ${accentColor};border-radius:14px;">
+        <div style="font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:#94A3B8;margin-bottom:8px;font-weight:700;">Verification Code</div>
+        <div style="font-family:Consolas,'Courier New',monospace;font-size:32px;letter-spacing:8px;font-weight:800;color:${accentColor};">${escapeHtml(otpCode)}</div>
+        <div style="font-size:11px;color:#94A3B8;margin-top:8px;">Valid for 10 minutes. Never share this code with anyone.</div>
+      </div>`
+    : '';
+
+  const safeCta = sanitizeCtaUrl(ctaUrl);
+  const ctaBlock =
+    ctaLabel && safeCta
+      ? `<div style="margin:24px 0 8px 0;">
+          <a href="${escapeHtml(safeCta)}" style="display:inline-block;padding:12px 24px;border-radius:999px;background:linear-gradient(135deg,#22D3EE,#6366F1);color:#060913;font-weight:700;font-size:13px;text-decoration:none;letter-spacing:0.3px;">
+            ${escapeHtml(ctaLabel)} &rarr;
+          </a>
+        </div>`
+      : '';
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+<body style="margin:0;padding:24px 12px;background:#050814;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#F8FAFC;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;margin:0 auto;background:#0B1120;border:1px solid #1E293B;border-radius:20px;overflow:hidden;">
+    <tr>
+      <td style="padding:22px 28px;background:linear-gradient(135deg,#0B1426,#131C36);border-bottom:1px solid #1E293B;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td>
+              <span style="display:inline-block;font-weight:800;font-size:16px;letter-spacing:0.6px;color:#F8FAFC;">${safeCompany}</span>
+            </td>
+            <td align="right">
+              <span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${accentColor};border:1px solid ${accentColor};background:rgba(34,211,238,0.08);">
+                ${safeBadge}
+              </span>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:28px;">
+        <h1 style="margin:0 0 16px 0;font-size:21px;line-height:1.3;font-weight:700;color:#F8FAFC;">${safeHeadline}</h1>
+        ${safeParagraphs}
+        ${otpBlock}
+        ${safeHighlights}
+        ${ctaBlock}
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:16px 28px;background:#070B17;border-top:1px solid #1E293B;font-size:11px;line-height:1.5;color:#64748B;">
+        <div>${escapeHtml(footerNote)}</div>
+        <div style="margin-top:4px;color:#475569;">Zero-Trust Portal Governance • Role &amp; Division Scoped Access</div>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const textParts = [
+    `${companyName} [${badgeText}]`,
+    headline,
+    '',
+    bodyText,
+    otpCode ? `Verification Code: ${otpCode} (valid 10 minutes)` : '',
+    ...(Array.isArray(highlights) ? highlights.map((h) => `${h.label}: ${h.value}`) : []),
+    ctaLabel && safeCta ? `${ctaLabel}: ${safeCta}` : '',
+    '',
+    footerNote,
+  ].filter(Boolean);
+
+  return { html, text: textParts.join('\n') };
+}
+
+export async function sendPortalEmail({
+  to,
+  subject,
+  headline,
+  badgeText = 'NOTIFICATION',
+  templateKey = 'SYSTEM_NOTIFICATION',
+  category = 'STATUS',
+  priority = 'NORMAL',
+  bodyText = '',
+  highlights = [],
+  otpCode = '',
+  ctaLabel = '',
+  ctaPath = '',
+  ctaUrl = '',
+  sentByUser = null,
+  metadataSummary = '',
+  forceSend = false,
+  throwOnError = false,
+}) {
+  const cfg = await getEffectiveEmailConfig();
+  const recipients = Array.from(
+    new Set(
+      (Array.isArray(to) ? to : [to])
+        .map((e) => String(e || '').trim().toLowerCase())
+        .filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))
+    )
+  );
+
+  if (!recipients.length) {
+    return null;
+  }
+
+  if (!cfg.enabled && !forceSend) {
+    const skipped = await EmailLog.create({
+      _id: uid('eml'),
+      recipients,
+      subject,
+      templateKey,
+      category,
+      priority,
+      status: 'SKIPPED',
+      provider: cfg.provider,
+      sentByUserId: sentByUser?.id || 'system',
+      sentByName: sentByUser?.name || 'STACKYR OS',
+      metadataSummary: metadataSummary || 'Skipped because email dispatch is disabled in Company Settings.',
+    });
+    return skipped.toJSON();
+  }
+
+  const resolvedCtaUrl = ctaUrl || (ctaPath ? `${cfg.portalUrl.replace(/\/+$/, '')}${ctaPath}` : '');
+  const { html, text } = renderProfessionalEmail({
+    companyName: cfg.companyName,
+    badgeText,
+    priority,
+    headline: headline || subject,
+    bodyText,
+    highlights,
+    otpCode,
+    ctaLabel: ctaLabel || (resolvedCtaUrl ? 'Open STACKYR Portal' : ''),
+    ctaUrl: resolvedCtaUrl,
+  });
+
+  const { transporter, providerLabel, isEthereal } = await createNodemailerTransport(cfg);
+
+  if (env.isTest) {
+    testEmailOutbox.unshift({
+      recipients,
+      subject,
+      headline: headline || subject,
+      category,
+      priority,
+      otpCode,
+      bodyText,
+      html,
+      text,
+      sentAt: new Date().toISOString(),
+    });
+    if (testEmailOutbox.length > 50) testEmailOutbox.pop();
+  }
+
+  try {
+    const info = await transporter.sendMail({
+      from: `"${cfg.fromName}" <${cfg.fromEmail}>`,
+      to: recipients.join(', '),
+      subject,
+      text,
+      html,
+    });
+
+    const previewUrl = isEthereal ? nodemailer.getTestMessageUrl(info) || '' : '';
+    const status = isEthereal || providerLabel === 'LOCAL_SANDBOX_FALLBACK' ? 'ETHEREAL_PREVIEW' : 'SENT';
+
+    const log = await EmailLog.create({
+      _id: uid('eml'),
+      recipients,
+      subject,
+      templateKey,
+      category,
+      priority,
+      status,
+      provider: providerLabel,
+      messageId: info?.messageId || '',
+      previewUrl,
+      sentByUserId: sentByUser?.id || 'system',
+      sentByName: sentByUser?.name || 'STACKYR OS',
+      metadataSummary,
+    });
+
+    return log.toJSON();
+  } catch (err) {
+    const log = await EmailLog.create({
+      _id: uid('eml'),
+      recipients,
+      subject,
+      templateKey,
+      category,
+      priority,
+      status: 'FAILED',
+      provider: providerLabel,
+      error: String(err?.message || 'SMTP delivery failed').slice(0, 280),
+      sentByUserId: sentByUser?.id || 'system',
+      sentByName: sentByUser?.name || 'STACKYR OS',
+      metadataSummary,
+    });
+
+    if (throwOnError) {
+      throw new Error(`Email delivery failed: ${err?.message || 'Unknown SMTP error'}`);
+    }
+    return log.toJSON();
+  }
+}
+
+export async function verifySmtpConnection() {
+  const cfg = await getEffectiveEmailConfig();
+  const { transporter, providerLabel } = await createNodemailerTransport(cfg);
+  if (typeof transporter.verify === 'function' && !env.isTest && providerLabel !== 'LOCAL_SANDBOX_FALLBACK') {
+    await transporter.verify();
+  }
+  return { verified: true, provider: providerLabel, fromEmail: cfg.fromEmail };
+}

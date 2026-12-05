@@ -299,4 +299,54 @@ export const apiService = {
       'Failed to publish company default theme.'
     );
   },
+
+  // ---------- PASSWORD VERIFICATION & RECOVERY ----------
+  async requestPasswordChangeCode(currentPassword) {
+    return unwrap(
+      apiClient.post('/auth/password-change/request-code', { currentPassword }),
+      'Failed to issue email verification code.'
+    );
+  },
+
+  async confirmPasswordChange({ emailCode, newPassword, twoFactorCode }) {
+    return unwrap(
+      apiClient.post('/auth/password-change/confirm', { emailCode, newPassword, twoFactorCode }),
+      'Password verification failed.'
+    );
+  },
+
+  async forgotPassword(email) {
+    return unwrap(
+      apiClient.post('/auth/forgot-password', { email }),
+      'Failed to dispatch recovery code.'
+    );
+  },
+
+  async resetPasswordWithCode({ email, emailCode, newPassword, twoFactorCode }) {
+    return unwrap(
+      apiClient.post('/auth/reset-password', { email, emailCode, newPassword, twoFactorCode }),
+      'Failed to reset password.'
+    );
+  },
+
+  async setup2FA() {
+    return unwrap(apiClient.post('/auth/2fa/setup'), 'Failed to configure 2FA.');
+  },
+
+  // ---------- EMAIL NOTIFICATION HUB ----------
+  async getEmailHubOverview() {
+    return unwrap(apiClient.get('/emails/overview'), 'Failed to load Email Hub overview.');
+  },
+
+  async updateEmailConfig(payload) {
+    return unwrap(apiClient.put('/emails/config', payload), 'Failed to update email provider settings.');
+  },
+
+  async sendHubEmail(payload) {
+    return unwrap(apiClient.post('/emails/send', payload), 'Failed to dispatch email.');
+  },
+
+  async sendDiagnosticTestEmail(to) {
+    return unwrap(apiClient.post('/emails/test', to ? { to } : {}), 'Failed to send test email.');
+  },
 };

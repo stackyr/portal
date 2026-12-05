@@ -18,6 +18,7 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { useToast } from '../../contexts/ToastContext';
+import { USE_MOCK_API } from '../../services/api';
 import LiquidGlassCard from '../../components/glass/LiquidGlassCard';
 import WaterPillButton from '../../components/glass/WaterPillButton';
 import { GlassInput } from '../../components/forms/FormControls';
@@ -89,14 +90,26 @@ export default function LoginPage() {
     }
   };
 
-  const fallbackDemos = [
-    { id: 'usr_founder', name: 'Aarav Mehta', role: 'FOUNDER', division: 'ALL', designation: 'Founder & Chief Architect', avatarColor: '#22D3EE' },
-    { id: 'usr_payout', name: 'Riya Kapoor', role: 'PAYOUT', division: 'ALL', designation: 'Finance & Disbursement Lead', avatarColor: '#34D399' },
-    { id: 'usr_hr', name: 'Neha Sharma', role: 'HR', division: 'ALL', designation: 'Head of People & Payroll', avatarColor: '#A855F7' },
-    { id: 'usr_admin_web', name: 'Vikram Nair', role: 'ADMIN', division: 'WEB', designation: 'Principal Engineering Lead', avatarColor: '#6366F1' },
-    { id: 'usr_staff_web', name: 'Ananya Iyer', role: 'STAFF', division: 'WEB', designation: 'Frontend Developer', avatarColor: '#22D3EE' },
-    { id: 'usr_staff_apps', name: 'Meera Kulkarni', role: 'STAFF', division: 'APPS', designation: 'Android Developer', avatarColor: '#34D399' },
-  ];
+  const fallbackDemos = USE_MOCK_API
+    ? [
+        { id: 'usr_founder', name: 'Aarav Mehta', email: 'aarav@stackyr.io', role: 'FOUNDER', division: 'ALL', designation: 'Founder & Chief Architect', avatarColor: '#22D3EE' },
+        { id: 'usr_payout', name: 'Riya Kapoor', email: 'riya@stackyr.io', role: 'PAYOUT', division: 'ALL', designation: 'Finance & Disbursement Lead', avatarColor: '#34D399' },
+        { id: 'usr_hr', name: 'Neha Sharma', email: 'neha@stackyr.io', role: 'HR', division: 'ALL', designation: 'Head of People & Payroll', avatarColor: '#A855F7' },
+        { id: 'usr_admin_web', name: 'Vikram Nair', email: 'vikram@stackyr.io', role: 'ADMIN', division: 'WEB', designation: 'Principal Engineering Lead', avatarColor: '#6366F1' },
+        { id: 'usr_staff_web', name: 'Ananya Iyer', email: 'ananya@stackyr.io', role: 'STAFF', division: 'WEB', designation: 'Frontend Developer', avatarColor: '#22D3EE' },
+        { id: 'usr_staff_apps', name: 'Meera Kulkarni', email: 'meera@stackyr.io', role: 'STAFF', division: 'APPS', designation: 'Android Developer', avatarColor: '#34D399' },
+      ]
+    : [
+        {
+          id: 'usr_founder',
+          name: 'Aarav Mehta',
+          email: 'aarav@stackyr.io',
+          role: 'FOUNDER',
+          division: 'ALL',
+          designation: 'Founder & Chief Architect',
+          avatarColor: '#22D3EE',
+        },
+      ];
 
   const demoAccounts = db.users?.length
     ? [
@@ -240,15 +253,19 @@ export default function LoginPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[var(--accent-primary)]">
-              <Sparkles className="w-3.5 h-3.5" /> Quick Role Access
+              <Sparkles className="w-3.5 h-3.5" /> {USE_MOCK_API ? 'Quick Role Access' : 'Founder Access'}
             </div>
-            <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-white/[0.06] border border-[var(--border-primary)] text-[var(--text-secondary)]">
-              pw: password123
-            </span>
+            {USE_MOCK_API && (
+              <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-white/[0.06] border border-[var(--border-primary)] text-[var(--text-secondary)]">
+                pw: password123
+              </span>
+            )}
           </div>
 
           <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-            Select any workspace clearance below to launch an isolated role session immediately.
+            {USE_MOCK_API
+              ? 'Select any workspace clearance below to launch an isolated role session immediately.'
+              : 'Fresh production bootstrap active with Founder account. Employees onboarded by Founder/HR sign in using their corporate credentials on the left.'}
           </p>
 
           <div className="space-y-2">

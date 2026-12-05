@@ -1,10 +1,13 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import {
+  confirmPasswordChange,
   forgotPassword,
   getMe,
   login,
   logout,
+  requestPasswordChangeCode,
+  resetPasswordWithCode,
   setup2FA,
   updateThemePrefs,
   verify2FA,
@@ -13,6 +16,7 @@ import { authenticate, authenticatePending2FA } from '../middleware/auth.js';
 import {
   forgotPasswordLimiter,
   loginLimiter,
+  passwordCodeLimiter,
   twoFactorLimiter,
 } from '../middleware/rateLimit.js';
 import { validate } from '../middleware/validate.js';
@@ -51,6 +55,54 @@ authRouter.post(
   forgotPasswordLimiter,
   validate({ body: z.object({ email: z.string().email() }) }),
   forgotPassword
+);
+
+authRouter.post(
+  '/reset-password',
+  passwordCodeLimiter,
+  validate({
+    body: z.object({
+      email: z.string().email(),
+      emailCode: z.string().regex(/^\d{6}$/, 'Enter the 6-digit email recovery code.'),
+      newPassword: z.string().min(8, 'New password must be at least 8 characters.'),
+      twoFactorCode: z
+        .string()
+        .regex(/^\d{6}$/, '2FA code must be 6 digits.')
+        .optional()
+        .or(z.literal('')),
+    }),
+  }),
+  resetPasswordWithCode
+);
+
+authRouter.post(
+  '/password-change/request-code',
+  passwordCodeLimiter,
+  authenticate,
+  validate({
+    body: z.object({
+      currentPassword: z.string().min(1, 'Current password is required.'),
+    }),
+  }),
+  requestPasswordChangeCode
+);
+
+authRouter.post(
+  '/password-change/confirm',
+  passwordCodeLimiter,
+  authenticate,
+  validate({
+    body: z.object({
+      emailCode: z.string().regex(/^\d{6}$/, 'Enter the 6-digit email verification code.'),
+      newPassword: z.string().min(8, 'New password must be at least 8 characters.'),
+      twoFactorCode: z
+        .string()
+        .regex(/^\d{6}$/, '2FA code must be 6 digits.')
+        .optional()
+        .or(z.literal('')),
+    }),
+  }),
+  confirmPasswordChange
 );
 
 export const userPrefsRouter = Router();

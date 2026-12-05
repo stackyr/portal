@@ -36,6 +36,32 @@ const companySettingsSchema = new mongoose.Schema(
     },
     defaultThemeConfig: { type: mongoose.Schema.Types.Mixed, default: {} },
     legalAndDocs: { type: mongoose.Schema.Types.Mixed, default: {} },
+    emailSettings: {
+      enabled: { type: Boolean, default: true },
+      provider: {
+        type: String,
+        enum: ['AUTO_FREE', 'GMAIL_SMTP', 'BREVO_SMTP', 'MAILTRAP_SMTP', 'CUSTOM_SMTP', 'ETHEREAL_FREE'],
+        default: 'AUTO_FREE',
+      },
+      smtpHost: { type: String, default: '' },
+      smtpPort: { type: Number, default: 587 },
+      smtpSecure: { type: Boolean, default: false },
+      smtpUser: { type: String, default: '' },
+      smtpPassEncrypted: { type: String, default: '' },
+      fromName: { type: String, default: 'STACKYR Master OS' },
+      fromEmail: { type: String, default: '' },
+      portalUrl: { type: String, default: 'http://localhost:5173' },
+      portalAlerts: {
+        approvals: { type: Boolean, default: true },
+        payrollAndPayout: { type: Boolean, default: true },
+        tasksAndWorkspaces: { type: Boolean, default: true },
+        leavesAndAttendance: { type: Boolean, default: true },
+        appsAndReleases: { type: Boolean, default: true },
+        webAndQuotations: { type: Boolean, default: true },
+        securityAndAuth: { type: Boolean, default: true },
+        companyUpdates: { type: Boolean, default: true },
+      },
+    },
   },
   { timestamps: true }
 );

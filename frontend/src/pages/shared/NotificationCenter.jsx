@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, ClipboardCheck, Trash2 } from 'lucide-react';
+import { Bell, CheckCheck, ClipboardCheck, Mail, Trash2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { useDivision } from '../../contexts/DivisionContext';
 import { formatDate } from '../../utils/calculations';
-import { canAccessApprovalsHub, isNotificationForUser } from '../../utils/permissions';
+import { canAccessApprovalsHub, hasPermission, isNotificationForUser, PERMISSIONS } from '../../utils/permissions';
 import PageHeader from '../../components/shared/PageHeader';
 import LiquidGlassCard from '../../components/glass/LiquidGlassCard';
 import WaterPillButton from '../../components/glass/WaterPillButton';
@@ -24,6 +24,7 @@ export default function NotificationCenter() {
   const isFetching = useFetchLoading([filter], 230);
 
   const canApprovals = canAccessApprovalsHub(user, db.workspaces);
+  const canEmailHub = hasPermission(user, PERMISSIONS.EMAIL_HUB_SEND);
 
   const scopedNotifications = useMemo(() => {
     return (db.notifications || []).filter((n) => isNotificationForUser(n, user, division));
@@ -50,6 +51,11 @@ export default function NotificationCenter() {
         badge={`${scopedNotifications.filter((n) => !n.isRead).length} UNREAD`}
         actions={
           <div className="flex flex-wrap gap-2">
+            {canEmailHub && (
+              <WaterPillButton variant="ghost" onClick={() => navigate('/email-hub')}>
+                <Mail className="w-4 h-4" /> Email Notification Hub
+              </WaterPillButton>
+            )}
             {canApprovals && (
               <WaterPillButton onClick={() => navigate('/approvals')}>
                 <ClipboardCheck className="w-4 h-4" /> Approvals Hub

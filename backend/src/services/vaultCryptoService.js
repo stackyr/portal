@@ -63,6 +63,19 @@ export function decryptTotpSecret(packed) {
   return decryptWithKey({ iv, authTag, ciphertext }, env.TOTP_ENCRYPTION_KEY_HEX);
 }
 
+export function encryptSettingSecret(secret) {
+  if (!secret) return '';
+  const { iv, authTag, ciphertext } = encryptWithKey(secret, env.VAULT_MASTER_KEY_HEX);
+  return `${iv}:${authTag}:${ciphertext}`;
+}
+
+export function decryptSettingSecret(packed) {
+  if (!packed) return '';
+  const [iv, authTag, ciphertext] = String(packed).split(':');
+  if (!iv || !authTag || !ciphertext) return '';
+  return decryptWithKey({ iv, authTag, ciphertext }, env.VAULT_MASTER_KEY_HEX);
+}
+
 export function generateTotpSecret() {
   return authenticator.generateSecret();
 }

@@ -16,6 +16,7 @@ import {
   KeyRound,
   Layers,
   LayoutDashboard,
+  Mail,
   Palette,
   PlaneTakeoff,
   Rocket,
@@ -65,6 +66,7 @@ export const NAV_SECTIONS = [
         permissions: [PERMISSIONS.WORKSPACE_READ],
       },
       { label: 'Notifications', path: '/notifications', icon: Bell },
+      { label: 'Email Hub', path: '/email-hub', icon: Mail, permissions: [PERMISSIONS.EMAIL_HUB_SEND] },
     ],
   },
   {

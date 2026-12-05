@@ -5,10 +5,10 @@ import { seedDatabase } from '../src/seeds/seedDatabase.js';
 
 export const app = createApp();
 
-export async function setupTestDb() {
+export async function setupTestDb(mode = 'demo') {
   process.env.NODE_ENV = 'test';
   await connectDatabase();
-  await seedDatabase({ force: true });
+  await seedDatabase({ force: true, mode });
 }
 
 export async function teardownTestDb() {

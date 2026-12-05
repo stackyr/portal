@@ -42,6 +42,29 @@ const envSchema = z.object({
   CLOUDINARY_API_SECRET: z.string().optional().default(''),
   CLOUDINARY_FOLDER: z.string().optional().default('stackyr'),
   CLOUDINARY_URL: z.string().optional().default(''),
+  EMAIL_ENABLED: z
+    .string()
+    .optional()
+    .default('true')
+    .transform((v) => v !== 'false'),
+  EMAIL_PROVIDER: z
+    .enum(['AUTO_FREE', 'GMAIL_SMTP', 'BREVO_SMTP', 'MAILTRAP_SMTP', 'CUSTOM_SMTP', 'ETHEREAL_FREE'])
+    .optional()
+    .default('AUTO_FREE'),
+  SMTP_HOST: z.string().optional().default(''),
+  SMTP_PORT: z.coerce.number().int().positive().optional().default(587),
+  SMTP_SECURE: z
+    .string()
+    .optional()
+    .transform((v) => v === 'true'),
+  SMTP_USER: z.string().optional().default(''),
+  SMTP_PASS: z.string().optional().default(''),
+  SMTP_FROM_NAME: z.string().optional().default('STACKYR Master OS'),
+  SMTP_FROM_EMAIL: z.string().optional().default('noreply@stackyr.io'),
+  PORTAL_URL: z.string().optional().default('http://localhost:5173'),
+  FOUNDER_NAME: z.string().optional().default('Aarav Mehta'),
+  FOUNDER_EMAIL: z.string().email().optional().default('aarav@stackyr.io'),
+  FOUNDER_PASSWORD: z.string().min(8).optional().default('password123'),
 });
 
 const parsed = envSchema.safeParse(process.env);

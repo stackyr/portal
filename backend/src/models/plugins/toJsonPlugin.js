@@ -10,6 +10,18 @@ export function toJsonPlugin(schema) {
     delete ret.encryptedPayload;
     delete ret.passwordResetTokenHash;
     delete ret.passwordResetExpiresAt;
+    delete ret.passwordResetAttempts;
+    delete ret.passwordChangeCodeHash;
+    delete ret.passwordChangeCodeExpiresAt;
+    delete ret.passwordChangeAttempts;
+    if (ret.emailSettings && typeof ret.emailSettings === 'object') {
+      const hasPass = Boolean(ret.emailSettings.smtpPassEncrypted);
+      ret.emailSettings = {
+        ...ret.emailSettings,
+        hasSmtpPassword: hasPass,
+      };
+      delete ret.emailSettings.smtpPassEncrypted;
+    }
     return ret;
   };
 

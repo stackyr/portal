@@ -16,3 +16,4 @@ export { AppBonus } from './AppBonus.js';
 export { VaultCredential } from './VaultCredential.js';
 export { Notification } from './Notification.js';
 export { AuditLog } from './AuditLog.js';
+export { EmailLog } from './EmailLog.js';

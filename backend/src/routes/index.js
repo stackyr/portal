@@ -12,6 +12,7 @@ import auditRoutes from './auditRoutes.js';
 import { authRouter, userPrefsRouter } from './authRoutes.js';
 import companyRoutes from './companyRoutes.js';
 import employeeRoutes from './employeeRoutes.js';
+import emailRoutes from './emailRoutes.js';
 import leaveRoutes from './leaveRoutes.js';
 import libraryRoutes from './libraryRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
@@ -64,6 +65,7 @@ router.use('/web', webRoutes);
 router.use('/apps', appsRoutes);
 router.use('/vault', vaultRoutes);
 router.use('/notifications', notificationRoutes);
+router.use('/emails', emailRoutes);
 router.use('/audit-logs', auditRoutes);
 
 export default router;

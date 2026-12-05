@@ -23,13 +23,16 @@ export function issueAuthCookies(res, user) {
     sub: user.id,
     role: user.role,
     division: user.division,
+    tv: Number(user.tokenVersion || 0),
   };
   const accessToken = jwt.sign(payload, env.JWT_ACCESS_SECRET, {
     expiresIn: env.JWT_ACCESS_EXPIRES_IN,
   });
-  const refreshToken = jwt.sign({ sub: user.id, type: 'refresh' }, env.JWT_REFRESH_SECRET, {
-    expiresIn: env.JWT_REFRESH_EXPIRES_IN,
-  });
+  const refreshToken = jwt.sign(
+    { sub: user.id, type: 'refresh', tv: Number(user.tokenVersion || 0) },
+    env.JWT_REFRESH_SECRET,
+    { expiresIn: env.JWT_REFRESH_EXPIRES_IN }
+  );
 
   res.cookie(ACCESS_COOKIE, accessToken, cookieBaseOptions(24 * 60 * 60 * 1000));
   res.cookie(REFRESH_COOKIE, refreshToken, cookieBaseOptions(7 * 24 * 60 * 60 * 1000));
@@ -78,6 +81,9 @@ export async function authenticate(req, _res, next) {
     const userDoc = await User.findById(decoded.sub);
     if (!userDoc) {
       throw new ApiError(401, 'Authenticated user no longer exists.');
+    }
+    if (decoded.tv !== undefined && Number(decoded.tv) !== Number(userDoc.tokenVersion || 0)) {
+      throw new ApiError(401, 'Session revoked due to security update. Please sign in again.');
     }
     if (userDoc.status === 'SUSPENDED' || userDoc.status === 'INACTIVE') {
       throw new ApiError(403, `Account is currently ${userDoc.status}. Contact Founder or HR.`);

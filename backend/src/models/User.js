@@ -36,8 +36,13 @@ const userSchema = new mongoose.Schema(
     profileImage: { type: String, default: '' },
     permissions: { type: [String], default: [] },
     themePrefs: { type: mongoose.Schema.Types.Mixed, default: {} },
+    tokenVersion: { type: Number, default: 0 },
     passwordResetTokenHash: { type: String, default: '' },
     passwordResetExpiresAt: { type: Date, default: null },
+    passwordResetAttempts: { type: Number, default: 0 },
+    passwordChangeCodeHash: { type: String, default: '' },
+    passwordChangeCodeExpiresAt: { type: Date, default: null },
+    passwordChangeAttempts: { type: Number, default: 0 },
   },
   { timestamps: true }
 );
