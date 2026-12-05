@@ -256,11 +256,23 @@ export function renderProfessionalEmail({
   otpCode = '',
   ctaLabel = '',
   ctaUrl = '',
-  footerNote = 'Automated transactional dispatch from STACKYR Master Operating System.',
+  footerNote = 'Automated transactional notification from STACKYR Master Operating System.',
 }) {
   const accentColor =
-    priority === 'CRITICAL' ? '#F43F5E' : priority === 'HIGH' ? '#F59E0B' : '#22D3EE';
+    priority === 'CRITICAL' ? '#E11D48' : priority === 'HIGH' ? '#D97706' : '#0891B2';
+  const badgeBg =
+    priority === 'CRITICAL' ? '#FFF1F2' : priority === 'HIGH' ? '#FFFBEB' : '#ECFEFF';
+  const badgeBorder =
+    priority === 'CRITICAL' ? '#FECDD3' : priority === 'HIGH' ? '#FDE68A' : '#A5F3FC';
+  const topStrip =
+    priority === 'CRITICAL'
+      ? 'linear-gradient(90deg,#E11D48,#F97316)'
+      : priority === 'HIGH'
+      ? 'linear-gradient(90deg,#D97706,#F59E0B)'
+      : 'linear-gradient(90deg,#06B6D4,#4F46E5)';
+
   const safeCompany = escapeHtml(companyName);
+  const monogram = escapeHtml((companyName || 'S').trim().charAt(0).toUpperCase());
   const safeBadge = escapeHtml(badgeText || 'NOTIFICATION');
   const safeHeadline = escapeHtml(headline || 'STACKYR Notification');
   const safeParagraphs = String(bodyText || '')
@@ -269,38 +281,39 @@ export function renderProfessionalEmail({
     .filter(Boolean)
     .map(
       (p) =>
-        `<p style="margin:0 0 14px 0;color:#CBD5E1;font-size:14px;line-height:1.65;">${escapeHtml(p).replace(/\n/g, '<br/>')}</p>`
+        `<p style="margin:0 0 14px 0;color:#334155;font-size:15px;line-height:1.68;">${escapeHtml(p).replace(/\n/g, '<br/>')}</p>`
     )
     .join('');
 
+  const validHighlights = Array.isArray(highlights) ? highlights.filter((h) => h && h.label) : [];
   const safeHighlights =
-    Array.isArray(highlights) && highlights.length > 0
-      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;background:#0F172A;border:1px solid #1E293B;border-radius:12px;">
-          ${highlights
-            .filter((h) => h && h.label)
-            .map(
-              (h) => `<tr>
-                <td style="padding:10px 14px;border-bottom:1px solid #1E293B;color:#94A3B8;font-size:12px;font-weight:600;width:36%;">${escapeHtml(h.label)}</td>
-                <td style="padding:10px 14px;border-bottom:1px solid #1E293B;color:#F8FAFC;font-size:13px;font-weight:600;">${escapeHtml(h.value)}</td>
-              </tr>`
-            )
+    validHighlights.length > 0
+      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;">
+          ${validHighlights
+            .map((h, idx) => {
+              const borderStyle = idx < validHighlights.length - 1 ? 'border-bottom:1px solid #E2E8F0;' : '';
+              return `<tr>
+                <td style="padding:11px 16px;${borderStyle}color:#64748B;font-size:12px;font-weight:600;width:36%;">${escapeHtml(h.label)}</td>
+                <td style="padding:11px 16px;${borderStyle}color:#0F172A;font-size:13px;font-weight:600;">${escapeHtml(h.value)}</td>
+              </tr>`;
+            })
             .join('')}
         </table>`
       : '';
 
   const otpBlock = otpCode
-    ? `<div style="margin:22px 0;padding:18px 20px;text-align:center;background:#091527;border:1px solid ${accentColor};border-radius:14px;">
-        <div style="font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:#94A3B8;margin-bottom:8px;font-weight:700;">Verification Code</div>
-        <div style="font-family:Consolas,'Courier New',monospace;font-size:32px;letter-spacing:8px;font-weight:800;color:${accentColor};">${escapeHtml(otpCode)}</div>
-        <div style="font-size:11px;color:#94A3B8;margin-top:8px;">Valid for 10 minutes. Never share this code with anyone.</div>
+    ? `<div style="margin:24px 0;padding:22px 20px;text-align:center;background:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:14px;">
+        <div style="font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#64748B;margin-bottom:8px;font-weight:700;">Verification Code</div>
+        <div style="font-family:Consolas,'SFMono-Regular','Courier New',monospace;font-size:34px;letter-spacing:8px;font-weight:800;color:#0F172A;">${escapeHtml(otpCode)}</div>
+        <div style="font-size:12px;color:#64748B;margin-top:8px;">Valid for 10 minutes. Never share this code with anyone.</div>
       </div>`
     : '';
 
   const safeCta = sanitizeCtaUrl(ctaUrl);
   const ctaBlock =
     ctaLabel && safeCta
-      ? `<div style="margin:24px 0 8px 0;">
-          <a href="${escapeHtml(safeCta)}" style="display:inline-block;padding:12px 24px;border-radius:999px;background:linear-gradient(135deg,#22D3EE,#6366F1);color:#060913;font-weight:700;font-size:13px;text-decoration:none;letter-spacing:0.3px;">
+      ? `<div style="margin:26px 0 6px 0;">
+          <a href="${escapeHtml(safeCta)}" style="display:inline-block;padding:12px 24px;border-radius:10px;background:#0F172A;color:#FFFFFF;font-weight:600;font-size:14px;text-decoration:none;letter-spacing:0.2px;">
             ${escapeHtml(ctaLabel)} &rarr;
           </a>
         </div>`
@@ -309,17 +322,21 @@ export function renderProfessionalEmail({
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
-<body style="margin:0;padding:24px 12px;background:#050814;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#F8FAFC;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;margin:0 auto;background:#0B1120;border:1px solid #1E293B;border-radius:20px;overflow:hidden;">
+<body style="margin:0;padding:32px 16px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#0F172A;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;margin:0 auto;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;overflow:hidden;box-shadow:0 6px 24px rgba(15,23,42,0.06);">
     <tr>
-      <td style="padding:22px 28px;background:linear-gradient(135deg,#0B1426,#131C36);border-bottom:1px solid #1E293B;">
+      <td style="height:4px;background:${topStrip};font-size:0;line-height:0;">&nbsp;</td>
+    </tr>
+    <tr>
+      <td style="padding:22px 28px 18px 28px;border-bottom:1px solid #F1F5F9;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
           <tr>
-            <td>
-              <span style="display:inline-block;font-weight:800;font-size:16px;letter-spacing:0.6px;color:#F8FAFC;">${safeCompany}</span>
+            <td valign="middle">
+              <span style="display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:8px;background:linear-gradient(135deg,#06B6D4,#4F46E5);color:#FFFFFF;font-weight:800;font-size:13px;vertical-align:middle;margin-right:10px;">${monogram}</span>
+              <span style="display:inline-block;font-weight:700;font-size:15px;letter-spacing:-0.2px;color:#0F172A;vertical-align:middle;">${safeCompany}</span>
             </td>
-            <td align="right">
-              <span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${accentColor};border:1px solid ${accentColor};background:rgba(34,211,238,0.08);">
+            <td align="right" valign="middle">
+              <span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:${accentColor};border:1px solid ${badgeBorder};background:${badgeBg};">
                 ${safeBadge}
               </span>
             </td>
@@ -328,8 +345,8 @@ export function renderProfessionalEmail({
       </td>
     </tr>
     <tr>
-      <td style="padding:28px;">
-        <h1 style="margin:0 0 16px 0;font-size:21px;line-height:1.3;font-weight:700;color:#F8FAFC;">${safeHeadline}</h1>
+      <td style="padding:28px 28px 24px 28px;">
+        <h1 style="margin:0 0 14px 0;font-size:21px;line-height:1.35;font-weight:700;letter-spacing:-0.3px;color:#0F172A;">${safeHeadline}</h1>
         ${safeParagraphs}
         ${otpBlock}
         ${safeHighlights}
@@ -337,9 +354,9 @@ export function renderProfessionalEmail({
       </td>
     </tr>
     <tr>
-      <td style="padding:16px 28px;background:#070B17;border-top:1px solid #1E293B;font-size:11px;line-height:1.5;color:#64748B;">
+      <td style="padding:18px 28px;background:#F8FAFC;border-top:1px solid #F1F5F9;font-size:11px;line-height:1.6;color:#64748B;">
         <div>${escapeHtml(footerNote)}</div>
-        <div style="margin-top:4px;color:#475569;">Zero-Trust Portal Governance • Role &amp; Division Scoped Access</div>
+        <div style="margin-top:3px;color:#94A3B8;">STACKYR Master OS • Verified Corporate Communication</div>
       </td>
     </tr>
   </table>

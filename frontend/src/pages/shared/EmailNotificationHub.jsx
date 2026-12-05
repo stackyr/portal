@@ -604,35 +604,73 @@ export default function EmailNotificationHub() {
           <LiquidGlassCard className="lg:col-span-5 space-y-3" loading={isFetching} skeletonLines={7}>
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-[var(--text-primary)]">Live HTML Email Preview</h3>
-              <Badge tone="indigo">Responsive Dark Glass</Badge>
+              <Badge tone="cyan">Modern Clean Card</Badge>
             </div>
-            <div className="rounded-2xl overflow-hidden border border-[var(--border-primary)] bg-[#060914] text-slate-100 shadow-xl">
-              <div className="px-5 py-4 bg-gradient-to-r from-[#0B1426] to-[#131C36] border-b border-slate-800 flex items-center justify-between gap-2">
-                <span className="font-bold text-sm tracking-tight">{db.companySettings?.companyName || 'STACKYR Technologies Pvt. Ltd.'}</span>
-                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${priorityAccent}`}>
-                  {compose.badgeText || 'ANNOUNCEMENT'}
-                </span>
-              </div>
-              <div className="p-5 space-y-4">
-                <div className="text-xs text-slate-400">
-                  Subject: <strong className="text-slate-200">{compose.subject || '(No subject yet)'}</strong>
-                </div>
-                <h4 className="text-lg font-bold text-white leading-snug">
-                  {compose.headline || compose.subject || 'Official STACKYR Communication'}
-                </h4>
-                <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-line">
-                  {compose.bodyText || 'Your formatted email body preview appears here in real time as you type.'}
-                </p>
-                {compose.ctaLabel && (
-                  <div className="pt-1">
-                    <span className="inline-block px-4 py-2 rounded-full text-xs font-bold bg-gradient-to-r from-cyan-400 to-indigo-500 text-slate-950">
-                      {compose.ctaLabel} →
+            <div className="p-4 rounded-2xl bg-slate-100 border border-[var(--border-primary)]">
+              <div className="rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm text-slate-900">
+                <div
+                  className={`h-1 w-full ${
+                    compose.priority === 'CRITICAL'
+                      ? 'bg-gradient-to-r from-rose-600 to-orange-500'
+                      : compose.priority === 'HIGH'
+                      ? 'bg-gradient-to-r from-amber-500 to-orange-500'
+                      : 'bg-gradient-to-r from-cyan-500 to-indigo-600'
+                  }`}
+                />
+                <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">
+                      {(db.companySettings?.brandShortName || 'S').charAt(0).toUpperCase()}
+                    </span>
+                    <span className="font-bold text-xs sm:text-sm tracking-tight text-slate-900 truncate">
+                      {db.companySettings?.companyName || 'STACKYR Technologies Pvt. Ltd.'}
                     </span>
                   </div>
-                )}
-              </div>
-              <div className="px-5 py-3 bg-[#050811] border-t border-slate-800 text-[10px] text-slate-500">
-                Dispatched by {user?.name} ({user?.role}) • Zero-Trust Portal Governance
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
+                      compose.priority === 'CRITICAL'
+                        ? 'bg-rose-50 text-rose-700 border-rose-200'
+                        : compose.priority === 'HIGH'
+                        ? 'bg-amber-50 text-amber-700 border-amber-200'
+                        : 'bg-cyan-50 text-cyan-700 border-cyan-200'
+                    }`}
+                  >
+                    {compose.badgeText || 'ANNOUNCEMENT'}
+                  </span>
+                </div>
+
+                <div className="p-5 space-y-3.5">
+                  <div className="text-[11px] text-slate-500">
+                    Subject: <strong className="text-slate-700">{compose.subject || '(No subject yet)'}</strong>
+                  </div>
+                  <h4 className="text-base font-bold text-slate-900 leading-snug tracking-tight">
+                    {compose.headline || compose.subject || 'Official STACKYR Communication'}
+                  </h4>
+                  <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                    {compose.bodyText || 'Your clean formatted message preview updates live here as you type.'}
+                  </p>
+                  <div className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-[11px] space-y-1">
+                    <div className="flex justify-between text-slate-500">
+                      <span>Dispatched By</span>
+                      <span className="font-semibold text-slate-800">{user?.name} ({user?.role})</span>
+                    </div>
+                    <div className="flex justify-between text-slate-500">
+                      <span>Audience</span>
+                      <span className="font-semibold text-slate-800">{previewRecipientCount} Recipient(s)</span>
+                    </div>
+                  </div>
+                  {compose.ctaLabel && (
+                    <div className="pt-1">
+                      <span className="inline-block px-4 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-white">
+                        {compose.ctaLabel} →
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="px-5 py-3 bg-slate-50 border-t border-slate-100 text-[10px] text-slate-500">
+                  STACKYR Master OS • Verified Corporate Communication
+                </div>
               </div>
             </div>
           </LiquidGlassCard>
