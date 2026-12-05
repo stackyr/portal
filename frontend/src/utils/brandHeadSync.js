@@ -1,6 +1,7 @@
 import { USE_MOCK_API } from '../services/api';
 
 let activeMockManifestBlobUrl = null;
+let lastAppliedSignature = '';
 
 function hashString(input = '') {
   let h = 2166136261;
@@ -12,16 +13,20 @@ function hashString(input = '') {
   return (h >>> 0).toString(36);
 }
 
-function getOrCreateHeadLink(id, rel, extras = {}) {
+function replaceHeadLink(id, rel, attrs = {}) {
   if (typeof document === 'undefined') return null;
-  let el = document.getElementById(id) || document.querySelector(`link[rel="${rel}"]`);
-  if (!el) {
-    el = document.createElement('link');
-    el.id = id;
-    el.rel = rel;
-    Object.entries(extras).forEach(([k, v]) => el.setAttribute(k, v));
-    document.head.appendChild(el);
-  }
+  const existingById = document.getElementById(id);
+  if (existingById) existingById.remove();
+
+  const el = document.createElement('link');
+  el.id = id;
+  el.rel = rel;
+  Object.entries(attrs).forEach(([k, v]) => {
+    if (v !== null && v !== undefined && v !== '') {
+      el.setAttribute(k, v);
+    }
+  });
+  document.head.appendChild(el);
   return el;
 }
 
@@ -61,14 +66,9 @@ export function syncCompanyBrandHead(companySettings = {}) {
     appleTitleMeta.setAttribute('content', appShortTitle);
   }
 
-  const versionToken = hashString(`${logoUrl}|${shortName}|${tagline}`);
-
-  const primaryIcon = getOrCreateHeadLink('app-favicon-primary', 'icon');
-  const png192Icon = getOrCreateHeadLink('app-favicon-192', 'icon', { sizes: '192x192' });
-  const appleTouchIcon = getOrCreateHeadLink('app-apple-touch-icon', 'apple-touch-icon', {
-    sizes: '180x180',
-  });
-  const manifestLink = getOrCreateHeadLink('app-manifest', 'manifest');
+  const versionToken = hashString(`${logoUrl}|${shortName}|${tagline}|${USE_MOCK_API}`);
+  if (lastAppliedSignature === versionToken) return;
+  lastAppliedSignature = versionToken;
 
   if (activeMockManifestBlobUrl) {
     URL.revokeObjectURL(activeMockManifestBlobUrl);
@@ -77,55 +77,57 @@ export function syncCompanyBrandHead(companySettings = {}) {
 
   if (!USE_MOCK_API) {
     if (logoUrl) {
-      if (primaryIcon) {
-        primaryIcon.removeAttribute('type');
-        primaryIcon.setAttribute('href', `/api/v1/company/app-icon/favicon?v=${versionToken}`);
-      }
-      if (png192Icon) {
-        png192Icon.setAttribute('type', 'image/png');
-        png192Icon.setAttribute('sizes', '192x192');
-        png192Icon.setAttribute('href', `/api/v1/company/app-icon/192?v=${versionToken}`);
-      }
-      if (appleTouchIcon) {
-        appleTouchIcon.setAttribute('sizes', '180x180');
-        appleTouchIcon.setAttribute('href', `/api/v1/company/app-icon/180?v=${versionToken}`);
-      }
+      replaceHeadLink('app-favicon-primary', 'icon', {
+        type: 'image/png',
+        href: `/api/v1/company/app-icon/favicon?v=${versionToken}`,
+      });
+      replaceHeadLink('app-favicon-shortcut', 'shortcut icon', {
+        type: 'image/png',
+        href: `/api/v1/company/app-icon/favicon?v=${versionToken}`,
+      });
+      replaceHeadLink('app-favicon-192', 'icon', {
+        type: 'image/png',
+        sizes: '192x192',
+        href: `/api/v1/company/app-icon/192?v=${versionToken}`,
+      });
+      replaceHeadLink('app-apple-touch-icon', 'apple-touch-icon', {
+        sizes: '180x180',
+        href: `/api/v1/company/app-icon/180?v=${versionToken}`,
+      });
     } else {
-      if (primaryIcon) {
-        primaryIcon.setAttribute('type', 'image/svg+xml');
-        primaryIcon.setAttribute('href', '/favicon.svg');
-      }
-      if (png192Icon) {
-        png192Icon.setAttribute('type', 'image/png');
-        png192Icon.setAttribute('sizes', '192x192');
-        png192Icon.setAttribute('href', '/icons/icon-192.png');
-      }
-      if (appleTouchIcon) {
-        appleTouchIcon.setAttribute('sizes', '192x192');
-        appleTouchIcon.setAttribute('href', '/icons/icon-192.png');
-      }
+      replaceHeadLink('app-favicon-primary', 'icon', {
+        type: 'image/svg+xml',
+        href: '/favicon.svg',
+      });
+      replaceHeadLink('app-favicon-shortcut', 'shortcut icon', {
+        type: 'image/svg+xml',
+        href: '/favicon.svg',
+      });
+      replaceHeadLink('app-favicon-192', 'icon', {
+        type: 'image/png',
+        sizes: '192x192',
+        href: '/icons/icon-192.png',
+      });
+      replaceHeadLink('app-apple-touch-icon', 'apple-touch-icon', {
+        sizes: '192x192',
+        href: '/icons/icon-192.png',
+      });
     }
 
-    if (manifestLink) {
-      manifestLink.setAttribute('href', `/api/v1/company/manifest.webmanifest?v=${versionToken}`);
-    }
+    replaceHeadLink('app-manifest', 'manifest', {
+      href: `/api/v1/company/manifest.webmanifest?v=${versionToken}`,
+    });
     return;
   }
 
   // Mock / offline browser mode
   if (logoUrl) {
-    if (primaryIcon) {
-      primaryIcon.removeAttribute('type');
-      primaryIcon.setAttribute('href', logoUrl);
-    }
-    if (png192Icon) {
-      png192Icon.removeAttribute('type');
-      png192Icon.setAttribute('href', logoUrl);
-    }
-    if (appleTouchIcon) {
-      appleTouchIcon.setAttribute('href', logoUrl);
-    }
-    if (manifestLink && typeof Blob !== 'undefined') {
+    replaceHeadLink('app-favicon-primary', 'icon', { href: logoUrl });
+    replaceHeadLink('app-favicon-shortcut', 'shortcut icon', { href: logoUrl });
+    replaceHeadLink('app-favicon-192', 'icon', { sizes: '192x192', href: logoUrl });
+    replaceHeadLink('app-apple-touch-icon', 'apple-touch-icon', { href: logoUrl });
+
+    if (typeof Blob !== 'undefined') {
       const origin = window.location.origin;
       const manifestPayload = {
         id: '/',
@@ -146,24 +148,26 @@ export function syncCompanyBrandHead(companySettings = {}) {
       activeMockManifestBlobUrl = URL.createObjectURL(
         new Blob([JSON.stringify(manifestPayload)], { type: 'application/manifest+json' })
       );
-      manifestLink.setAttribute('href', activeMockManifestBlobUrl);
+      replaceHeadLink('app-manifest', 'manifest', { href: activeMockManifestBlobUrl });
     }
   } else {
-    if (primaryIcon) {
-      primaryIcon.setAttribute('type', 'image/svg+xml');
-      primaryIcon.setAttribute('href', '/favicon.svg');
-    }
-    if (png192Icon) {
-      png192Icon.setAttribute('type', 'image/png');
-      png192Icon.setAttribute('sizes', '192x192');
-      png192Icon.setAttribute('href', '/icons/icon-192.png');
-    }
-    if (appleTouchIcon) {
-      appleTouchIcon.setAttribute('sizes', '192x192');
-      appleTouchIcon.setAttribute('href', '/icons/icon-192.png');
-    }
-    if (manifestLink) {
-      manifestLink.setAttribute('href', '/manifest.webmanifest');
-    }
+    replaceHeadLink('app-favicon-primary', 'icon', {
+      type: 'image/svg+xml',
+      href: '/favicon.svg',
+    });
+    replaceHeadLink('app-favicon-shortcut', 'shortcut icon', {
+      type: 'image/svg+xml',
+      href: '/favicon.svg',
+    });
+    replaceHeadLink('app-favicon-192', 'icon', {
+      type: 'image/png',
+      sizes: '192x192',
+      href: '/icons/icon-192.png',
+    });
+    replaceHeadLink('app-apple-touch-icon', 'apple-touch-icon', {
+      sizes: '192x192',
+      href: '/icons/icon-192.png',
+    });
+    replaceHeadLink('app-manifest', 'manifest', { href: '/manifest.webmanifest' });
   }
 }

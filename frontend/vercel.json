@@ -5,6 +5,18 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/favicon.ico",
+      "destination": "https://portalbackend-lyart.vercel.app/api/v1/company/app-icon/favicon"
+    },
+    {
+      "source": "/apple-touch-icon.png",
+      "destination": "https://portalbackend-lyart.vercel.app/api/v1/company/app-icon/180"
+    },
+    {
+      "source": "/apple-touch-icon-precomposed.png",
+      "destination": "https://portalbackend-lyart.vercel.app/api/v1/company/app-icon/180"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "https://portalbackend-lyart.vercel.app/api/$1"
     },

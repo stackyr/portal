@@ -175,7 +175,7 @@ export const uploadCompanyLogo = asyncHandler(async (req, res) => {
 });
 
 const APP_ICON_SPECS = {
-  favicon: { dim: 64, fallback: '/favicon.svg' },
+  favicon: { dim: 128, fallback: '/favicon.svg' },
   180: { dim: 180, fallback: '/icons/icon-192.png' },
   192: { dim: 192, fallback: '/icons/icon-192.png' },
   512: { dim: 512, fallback: '/icons/icon-512.png' },
