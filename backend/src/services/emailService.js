@@ -115,13 +115,28 @@ export async function getEffectiveEmailConfig() {
 
   const dbEmail = settingsDoc?.emailSettings || {};
   const companyName = settingsDoc?.companyName || 'STACKYR Technologies Pvt. Ltd.';
-  const portalUrl = dbEmail.portalUrl || env.PORTAL_URL || 'http://localhost:5173';
   const dbPass = dbEmail.smtpPassEncrypted ? decryptSettingSecret(dbEmail.smtpPassEncrypted) : '';
 
+  const hasDbCredentials = Boolean(dbEmail.smtpUser && dbPass);
   const smtpUser = dbEmail.smtpUser || env.SMTP_USER || '';
   const smtpPass = dbPass || env.SMTP_PASS || '';
-  const requestedProvider = dbEmail.provider || env.EMAIL_PROVIDER || 'AUTO_FREE';
-  const preset = resolvePresetDefaults(requestedProvider, dbEmail);
+  const usingEnvOverrides = !hasDbCredentials && Boolean(env.SMTP_USER && env.SMTP_PASS);
+
+  const requestedProvider =
+    usingEnvOverrides && (!dbEmail.provider || dbEmail.provider === 'AUTO_FREE')
+      ? env.EMAIL_PROVIDER || 'AUTO_FREE'
+      : dbEmail.provider || env.EMAIL_PROVIDER || 'AUTO_FREE';
+
+  const preset = resolvePresetDefaults(
+    requestedProvider,
+    usingEnvOverrides
+      ? {
+          smtpHost: env.SMTP_HOST || dbEmail.smtpHost,
+          smtpPort: env.SMTP_PORT || dbEmail.smtpPort,
+          smtpSecure: env.SMTP_HOST ? env.SMTP_SECURE : dbEmail.smtpSecure,
+        }
+      : dbEmail
+  );
 
   const hasCustomCredentials = Boolean(preset.host && smtpUser && smtpPass);
   const provider =
@@ -134,6 +149,11 @@ export async function getEffectiveEmailConfig() {
           : 'CUSTOM_SMTP'
         : requestedProvider
       : 'ETHEREAL_FREE';
+
+  const portalUrl =
+    dbEmail.portalUrl && dbEmail.portalUrl !== 'http://localhost:5173'
+      ? dbEmail.portalUrl
+      : env.PORTAL_URL || dbEmail.portalUrl || 'http://localhost:5173';
 
   const defaultAlerts = {
     approvals: true,
@@ -156,7 +176,12 @@ export async function getEffectiveEmailConfig() {
     smtpPass,
     hasSmtpPassword: Boolean(smtpPass),
     fromName: dbEmail.fromName || env.SMTP_FROM_NAME || 'STACKYR Master OS',
-    fromEmail: dbEmail.fromEmail || smtpUser || env.SMTP_FROM_EMAIL || 'noreply@stackyr.io',
+    fromEmail:
+      (hasDbCredentials ? dbEmail.fromEmail : '') ||
+      env.SMTP_FROM_EMAIL ||
+      smtpUser ||
+      dbEmail.fromEmail ||
+      'noreply@stackyr.io',
     portalUrl,
     companyName,
     portalAlerts: { ...defaultAlerts, ...(dbEmail.portalAlerts || {}) },

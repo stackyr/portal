@@ -99,7 +99,7 @@ export async function seedDatabase({
         smtpUser: env.SMTP_USER || '',
         smtpPassEncrypted: '',
         fromName: env.SMTP_FROM_NAME || 'STACKYR Master OS',
-        fromEmail: env.SMTP_FROM_EMAIL || founderEmail,
+        fromEmail: env.SMTP_FROM_EMAIL || env.SMTP_USER || founderEmail,
         portalUrl: env.PORTAL_URL || 'http://localhost:5173',
         portalAlerts: {
           approvals: true,
