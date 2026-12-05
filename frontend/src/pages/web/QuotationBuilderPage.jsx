@@ -62,10 +62,10 @@ export default function QuotationBuilderPage() {
     setForm((f) => ({ ...f, items: f.items.filter((_, i) => i !== idx) }));
   };
 
-  const handleSaveQuotation = (e) => {
+  const handleSaveQuotation = async (e) => {
     e.preventDefault();
     try {
-      const created = runAction(service.createQuotation, user, form);
+      const created = await runAction(service.createQuotation, user, form);
       toast.success('Quotation Generated', `${created.id} sent for Founder approval (${formatINR(created.totalINR)}).`);
       setBuilderOpen(false);
     } catch (err) {
@@ -140,8 +140,8 @@ export default function QuotationBuilderPage() {
                   <WaterPillButton
                     size="sm"
                     variant="danger"
-                    onClick={() => {
-                      runAction(service.approveQuotation, user, q.id, 'REJECTED');
+                    onClick={async () => {
+                      await runAction(service.approveQuotation, user, q.id, 'REJECTED');
                       toast.info('Quotation Rejected', q.id);
                     }}
                   >
@@ -150,8 +150,8 @@ export default function QuotationBuilderPage() {
                   <WaterPillButton
                     size="sm"
                     variant="emerald"
-                    onClick={() => {
-                      runAction(service.approveQuotation, user, q.id, 'APPROVED');
+                    onClick={async () => {
+                      await runAction(service.approveQuotation, user, q.id, 'APPROVED');
                       toast.success('Quotation Approved', `${q.id} is officially approved.`);
                     }}
                   >

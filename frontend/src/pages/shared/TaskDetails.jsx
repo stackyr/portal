@@ -63,17 +63,17 @@ export default function TaskDetails() {
 
   const currentIdx = FLOW_STEPS.findIndex((s) => s.id === task.status);
 
-  const handleAddComment = (e) => {
+  const handleAddComment = async (e) => {
     e.preventDefault();
     if (!comment.trim()) return;
-    runAction(service.addTaskComment, user, task.id, comment);
+    await runAction(service.addTaskComment, user, task.id, comment);
     setComment('');
     toast.success('Comment Added', 'Updated task thread.');
   };
 
-  const handleTransition = (nextStatus, note = '') => {
+  const handleTransition = async (nextStatus, note = '') => {
     try {
-      runAction(service.updateTaskStatus, user, task.id, nextStatus, note);
+      await runAction(service.updateTaskStatus, user, task.id, nextStatus, note);
       setReviewNote('');
       toast.success('Workflow Updated', `Moved task to ${nextStatus}`);
     } catch (err) {
@@ -81,9 +81,9 @@ export default function TaskDetails() {
     }
   };
 
-  const handleReview = (decision) => {
+  const handleReview = async (decision) => {
     try {
-      runAction(service.reviewTask, user, task.id, decision, reviewNote);
+      await runAction(service.reviewTask, user, task.id, decision, reviewNote);
       setReviewNote('');
       toast.success(
         decision === 'APPROVED' ? 'Task Approved' : 'Returned for Revision',

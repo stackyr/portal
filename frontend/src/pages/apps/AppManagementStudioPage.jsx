@@ -41,10 +41,10 @@ export default function AppManagementStudioPage() {
     (a) => !query.trim() || a.name.toLowerCase().includes(query.toLowerCase()) || a.packageName.toLowerCase().includes(query.toLowerCase())
   );
 
-  const handleCreate = (e) => {
+  const handleCreate = async (e) => {
     e.preventDefault();
     try {
-      const app = runAction(service.createApp, user, form);
+      const app = await runAction(service.createApp, user, form);
       toast.success('App Registered', `${app.name} initialized with 14-day testing tracker.`);
       setCreateOpen(false);
       setForm({ ...form, name: '', packageName: 'io.stackyr.', description: '' });

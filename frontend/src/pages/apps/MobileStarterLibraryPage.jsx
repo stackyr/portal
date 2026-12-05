@@ -59,9 +59,9 @@ export default function MobileStarterLibraryPage() {
     });
   }, [db.libraryItems, user.role, user.id, cat, query]);
 
-  const handleCreateSubmit = (payload) => {
+  const handleCreateSubmit = async (payload) => {
     try {
-      const created = runAction(service.createLibraryItem, user, payload);
+      const created = await runAction(service.createLibraryItem, user, payload);
       toast.success(
         created.isPublished ? 'Mobile Starter Published' : 'Submitted for Approval',
         created.isPublished ? created.title : `"${created.title}" sent to Founder for approval.`
@@ -158,9 +158,13 @@ export default function MobileStarterLibraryPage() {
                       <WaterPillButton
                         size="sm"
                         variant="emerald"
-                        onClick={() => {
-                          runAction(service.reviewLibraryItem, user, item.id, 'APPROVED');
-                          toast.success('Approved & Published', item.title);
+                        onClick={async () => {
+                          try {
+                            await runAction(service.reviewLibraryItem, user, item.id, 'APPROVED');
+                            toast.success('Approved & Published', item.title);
+                          } catch (err) {
+                            toast.error('Action Failed', err.message);
+                          }
                         }}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" /> Approve
@@ -168,9 +172,13 @@ export default function MobileStarterLibraryPage() {
                       <WaterPillButton
                         size="sm"
                         variant="danger"
-                        onClick={() => {
-                          runAction(service.reviewLibraryItem, user, item.id, 'REJECTED', 'Needs revision');
-                          toast.info('Rejected', item.title);
+                        onClick={async () => {
+                          try {
+                            await runAction(service.reviewLibraryItem, user, item.id, 'REJECTED', 'Needs revision');
+                            toast.info('Rejected', item.title);
+                          } catch (err) {
+                            toast.error('Action Failed', err.message);
+                          }
                         }}
                       >
                         <XCircle className="w-3.5 h-3.5" />

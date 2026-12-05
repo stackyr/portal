@@ -50,10 +50,10 @@ export default function ClientIntakePage() {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const { workspace } = runAction(service.submitClientIntake, user, form);
+      const { workspace } = await runAction(service.submitClientIntake, user, form);
       toast.success('Intake & Project Draft Created', `Generated "${workspace.name}" workspace draft.`);
       setForm({
         clientName: '',

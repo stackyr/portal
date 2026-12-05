@@ -157,11 +157,20 @@ export function ThemeProvider({ children }) {
         applyLoadedPrefs(updatedOrg);
       }
     };
+    const onWindowFocus = () => {
+      if (HAS_PUBLIC_CONFIG_API) {
+        fetchCompanyDefault().then((remoteOrg) => {
+          applyLoadedPrefs(remoteOrg);
+        });
+      }
+    };
     window.addEventListener('storage', onStorageSync);
+    window.addEventListener('focus', onWindowFocus);
 
     return () => {
       active = false;
       window.removeEventListener('storage', onStorageSync);
+      window.removeEventListener('focus', onWindowFocus);
     };
   }, [user?.id, fetchCompanyDefault]);
 

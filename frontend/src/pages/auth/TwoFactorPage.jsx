@@ -26,21 +26,19 @@ export default function TwoFactorPage() {
     return <Navigate to="/login" replace />;
   }
 
-  const handleVerify = (e) => {
+  const handleVerify = async (e) => {
     e.preventDefault();
     setError('');
     setVerifying(true);
-    setTimeout(() => {
-      try {
-        const verifiedUser = verify2FA(code);
-        toast.success('2FA Verified', `Authenticated as ${verifiedUser.name} (Session Cookie Active)`);
-        navigate('/dashboard', { replace: true });
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setVerifying(false);
-      }
-    }, 220);
+    try {
+      const verifiedUser = await verify2FA(code);
+      toast.success('2FA Verified', `Authenticated as ${verifiedUser.name} (Session Cookie Active)`);
+      navigate('/dashboard', { replace: true });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setVerifying(false);
+    }
   };
 
   return (

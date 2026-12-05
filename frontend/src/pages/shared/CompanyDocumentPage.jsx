@@ -87,10 +87,10 @@ export default function CompanyDocumentPage({ docKey = 'about' }) {
     }));
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     try {
-      runAction(service.updateCompanyDocument, user, docKey, draft);
+      await runAction(service.updateCompanyDocument, user, docKey, draft);
       toast.success('Page Updated', `Saved changes to "${draft.title}".`);
       setEditing(false);
     } catch (err) {

@@ -72,8 +72,8 @@ export default function ComponentPreview() {
             {canPublish && item.isPublished && (
               <WaterPillButton
                 variant="ghost"
-                onClick={() => {
-                  runAction(service.togglePublishLibraryItem, user, item.id, false);
+                onClick={async () => {
+                  await runAction(service.togglePublishLibraryItem, user, item.id, false);
                   toast.info('Unpublished', item.title);
                 }}
               >
@@ -115,8 +115,8 @@ export default function ComponentPreview() {
               <WaterPillButton
                 size="sm"
                 variant="danger"
-                onClick={() => {
-                  runAction(service.reviewLibraryItem, user, item.id, 'REJECTED', reviewComment || 'Needs revision');
+                onClick={async () => {
+                  await runAction(service.reviewLibraryItem, user, item.id, 'REJECTED', reviewComment || 'Needs revision');
                   toast.info('Submission Rejected', item.title);
                 }}
               >
@@ -125,8 +125,8 @@ export default function ComponentPreview() {
               <WaterPillButton
                 size="sm"
                 variant="emerald"
-                onClick={() => {
-                  runAction(service.reviewLibraryItem, user, item.id, 'APPROVED', reviewComment || 'Approved for library');
+                onClick={async () => {
+                  await runAction(service.reviewLibraryItem, user, item.id, 'APPROVED', reviewComment || 'Approved for library');
                   toast.success('Approved & Published', `${item.title} is now live.`);
                 }}
               >

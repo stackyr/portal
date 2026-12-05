@@ -58,12 +58,14 @@ export default function ClientCredentialVaultPage({ divisionScope = 'WEB' }) {
     return () => clearInterval(interval);
   }, [Object.keys(revealedMap).length, autoLockSeconds]);
 
-  const entries = service.listVaultMetadata(user, divisionScope);
+  const entries = (db.vaultCredentials || []).filter(
+    (v) => !divisionScope || divisionScope === 'ALL' || v.division === divisionScope
+  );
 
-  const handleRevealSubmit = (e) => {
+  const handleRevealSubmit = async (e) => {
     e.preventDefault();
     try {
-      const res = runAction(service.revealVaultSecret, user, totpTarget.id, totpCode);
+      const res = await runAction(service.revealVaultSecret, user, totpTarget.id, totpCode);
       setRevealedMap((prev) => ({ ...prev, [res.id]: res.secretValue }));
       toast.success('2FA Verified', `Revealed "${totpTarget.label}" (audited).`);
       setTotpTarget(null);
@@ -72,11 +74,11 @@ export default function ClientCredentialVaultPage({ divisionScope = 'WEB' }) {
     }
   };
 
-  const handleAdd = (e) => {
+  const handleAdd = async (e) => {
     e.preventDefault();
     try {
-      runAction(service.addVaultEntry, user, { ...form, division: divisionScope });
-      toast.success('Encrypted Entry Stored', 'Saved with AES-256-GCM simulation.');
+      await runAction(service.addVaultEntry, user, { ...form, division: divisionScope });
+      toast.success('Encrypted Entry Stored', 'Saved with AES-256-GCM encryption.');
       setAddOpen(false);
       setForm({ ...form, label: '', usernameOrKeyId: '', secretValue: '' });
     } catch (err) {
@@ -240,8 +242,8 @@ export default function ClientCredentialVaultPage({ divisionScope = 'WEB' }) {
         title="Purge Encrypted Secret?"
         message={`Permanently delete "${deleteTarget?.label}" from the vault? This action is audited and irreversible.`}
         confirmLabel="Purge Secret"
-        onConfirm={() => {
-          runAction(service.deleteVaultEntry, user, deleteTarget.id);
+        onConfirm={async () => {
+          await runAction(service.deleteVaultEntry, user, deleteTarget.id);
           toast.info('Vault Entry Purged', deleteTarget.label);
         }}
       />

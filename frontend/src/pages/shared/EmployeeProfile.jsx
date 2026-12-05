@@ -81,14 +81,14 @@ export default function EmployeeProfile() {
   const assignedWorkspaces = db.workspaces.filter((w) => w.memberIds.includes(target.id));
   const recentAttendance = db.attendance.filter((a) => a.userId === target.id).slice(0, 6);
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     try {
-      runAction(service.updateEmployee, user, target.id, {
+      await runAction(service.updateEmployee, user, target.id, {
         ...form,
         baseSalary: Number(form.baseSalary),
       });
-      if (target.id === user.id) refreshCurrentUser();
+      if (target.id === user.id) await refreshCurrentUser();
       toast.success('Profile Updated', `Saved changes for ${target.name}.`);
       setEditing(false);
     } catch (err) {

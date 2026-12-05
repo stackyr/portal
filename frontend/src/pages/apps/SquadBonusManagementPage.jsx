@@ -29,10 +29,10 @@ export default function SquadBonusManagementPage() {
     bonusValue: 20,
   });
 
-  const handleGenerate = (e) => {
+  const handleGenerate = async (e) => {
     e.preventDefault();
     try {
-      const rec = runAction(service.generateSquadBonusToPayroll, user, form);
+      const rec = await runAction(service.generateSquadBonusToPayroll, user, form);
       toast.success('Squad Bonus Attached', `Pool ${formatINR(rec.totalPoolINR)} attached to HR Payroll Draft.`);
     } catch (err) {
       toast.error('Bonus Blocked', err.message);

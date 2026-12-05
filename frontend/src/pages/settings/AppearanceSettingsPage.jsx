@@ -22,7 +22,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useToast } from '../../contexts/ToastContext';
 import { ROLES } from '../../utils/permissions';
 import { ACCENT_PRESETS, DEFAULT_APPEARANCE_PREFS, validateThemeConfig } from '../../styles/themes';
-import { apiClient, HAS_PUBLIC_CONFIG_API } from '../../services/api';
+import { apiClient, HAS_PUBLIC_CONFIG_API, USE_MOCK_API } from '../../services/api';
 import PageHeader from '../../components/shared/PageHeader';
 import LiquidGlassCard from '../../components/glass/LiquidGlassCard';
 import WaterPillButton from '../../components/glass/WaterPillButton';
@@ -213,8 +213,8 @@ export default function AppearanceSettingsPage() {
         iconStyle: isCardDefault ? DEFAULT_APPEARANCE_PREFS.iconStyle : prefs.iconStyle,
         publishedAt,
       };
-      const savedConfig = runAction(service.setCompanyDefaultTheme, user, payload);
-      if (HAS_PUBLIC_CONFIG_API) {
+      const savedConfig = await runAction(service.setCompanyDefaultTheme, user, payload);
+      if (USE_MOCK_API && HAS_PUBLIC_CONFIG_API) {
         try {
           await apiClient.put('/company/default-theme', payload);
         } catch {

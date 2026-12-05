@@ -84,19 +84,19 @@ export default function WorkspaceDetail() {
     user?.role === ROLES.ADMIN ||
     workspace.teamLeaderId === user?.id;
 
-  const moveTask = (taskId, nextStatus) => {
+  const moveTask = async (taskId, nextStatus) => {
     try {
-      runAction(service.updateTaskStatus, user, taskId, nextStatus);
+      await runAction(service.updateTaskStatus, user, taskId, nextStatus);
       toast.success('Task Updated', `Moved task to ${nextStatus}.`);
     } catch (err) {
       toast.error('Approval Flow Guard', err.message);
     }
   };
 
-  const handleReviewDecision = (e, taskId, decision) => {
+  const handleReviewDecision = async (e, taskId, decision) => {
     e.stopPropagation();
     try {
-      runAction(
+      await runAction(
         service.reviewTask,
         user,
         taskId,
@@ -112,10 +112,10 @@ export default function WorkspaceDetail() {
     }
   };
 
-  const handleCreateTask = (e) => {
+  const handleCreateTask = async (e) => {
     e.preventDefault();
     try {
-      runAction(service.createTask, user, { ...taskForm, workspaceId: workspace.id });
+      await runAction(service.createTask, user, { ...taskForm, workspaceId: workspace.id });
       toast.success('Task Created', taskForm.title);
       setTaskModalOpen(false);
       setTaskForm({ ...taskForm, title: '', description: '' });
@@ -394,10 +394,10 @@ export default function WorkspaceDetail() {
 
       <GlassModal open={manageOpen} onClose={() => setManageOpen(false)} title={`Manage Project — ${workspace.name}`}>
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
             try {
-              runAction(service.updateWorkspace, user, workspace.id, wsForm);
+              await runAction(service.updateWorkspace, user, workspace.id, wsForm);
               toast.success('Project Updated', `${workspace.name} updated & squad notified.`);
               setManageOpen(false);
             } catch (err) {

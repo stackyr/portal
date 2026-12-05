@@ -89,9 +89,9 @@ export default function AppRevenueStudioPage() {
   const accentEmerald = activeTheme.accentEmerald || '#34D399';
   const accentSecondary = activeTheme.accentSecondary || '#6366F1';
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    runAction(service.saveAppRevenueRecord, user, form);
+    await runAction(service.saveAppRevenueRecord, user, form);
     toast.success('Revenue Record Saved', `Logged ${form.month} ${form.year} financial sheet.`);
     setModalOpen(false);
   };

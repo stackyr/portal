@@ -1,3 +1,5 @@
+import { apiClient, USE_MOCK_API } from '../services/api';
+
 const TEXT_EXTENSIONS = new Set([
   'js', 'jsx', 'ts', 'tsx', 'mjs', 'cjs',
   'css', 'scss', 'sass', 'less',
@@ -192,6 +194,17 @@ export function downloadSingleFile(file) {
  */
 export async function downloadLibrarySource(item) {
   if (!item) return;
+
+  if (!USE_MOCK_API && item.id && (item.zipPackage?.storageKey || item.zipPackage?.storageUrl)) {
+    const res = await apiClient.get(`/library/${item.id}/download`, { responseType: 'blob' });
+    const url = URL.createObjectURL(res.data);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = item.zipPackage?.fileName || `${item.title}.zip`;
+    a.click();
+    URL.revokeObjectURL(url);
+    return;
+  }
 
   if (item.zipPackage?.dataUrl) {
     const a = document.createElement('a');

@@ -356,9 +356,9 @@ export default function ApprovalsCenter() {
                             <WaterPillButton
                               size="sm"
                               variant="emerald"
-                              onClick={() => {
+                              onClick={async () => {
                                 try {
-                                  runAction(service.reviewTask, user, t.id, 'APPROVED', getItemNote(noteKey));
+                                  await runAction(service.reviewTask, user, t.id, 'APPROVED', getItemNote(noteKey));
                                   toast.success('Task Approved', `"${t.title}" marked DONE.`);
                                 } catch (err) {
                                   toast.error('Review Blocked', err.message);
@@ -370,9 +370,9 @@ export default function ApprovalsCenter() {
                             <WaterPillButton
                               size="sm"
                               variant="danger"
-                              onClick={() => {
+                              onClick={async () => {
                                 try {
-                                  runAction(
+                                  await runAction(
                                     service.reviewTask,
                                     user,
                                     t.id,
@@ -451,8 +451,8 @@ export default function ApprovalsCenter() {
                             <WaterPillButton
                               size="sm"
                               variant="emerald"
-                              onClick={() => {
-                                runAction(service.reviewLibraryItem, user, item.id, 'APPROVED', getItemNote(noteKey));
+                              onClick={async () => {
+                                await runAction(service.reviewLibraryItem, user, item.id, 'APPROVED', getItemNote(noteKey));
                                 toast.success('Library Approved', `"${item.title}" is now published.`);
                               }}
                             >
@@ -461,8 +461,8 @@ export default function ApprovalsCenter() {
                             <WaterPillButton
                               size="sm"
                               variant="danger"
-                              onClick={() => {
-                                runAction(service.reviewLibraryItem, user, item.id, 'REJECTED', getItemNote(noteKey));
+                              onClick={async () => {
+                                await runAction(service.reviewLibraryItem, user, item.id, 'REJECTED', getItemNote(noteKey));
                                 toast.info('Library Rejected', `"${item.title}" returned to author.`);
                               }}
                             >
@@ -527,8 +527,8 @@ export default function ApprovalsCenter() {
                             <WaterPillButton
                               size="sm"
                               variant="emerald"
-                              onClick={() => {
-                                runAction(service.reviewLeave, user, lv.id, 'APPROVED', getItemNote(noteKey) || 'Approved');
+                              onClick={async () => {
+                                await runAction(service.reviewLeave, user, lv.id, 'APPROVED', getItemNote(noteKey) || 'Approved');
                                 toast.success('Leave Approved', `${lv.employeeName}'s leave approved.`);
                               }}
                             >
@@ -537,8 +537,8 @@ export default function ApprovalsCenter() {
                             <WaterPillButton
                               size="sm"
                               variant="danger"
-                              onClick={() => {
-                                runAction(service.reviewLeave, user, lv.id, 'REJECTED', getItemNote(noteKey) || 'Rejected');
+                              onClick={async () => {
+                                await runAction(service.reviewLeave, user, lv.id, 'REJECTED', getItemNote(noteKey) || 'Rejected');
                                 toast.info('Leave Rejected', `${lv.employeeName}'s leave rejected.`);
                               }}
                             >
@@ -586,8 +586,8 @@ export default function ApprovalsCenter() {
                         <WaterPillButton
                           size="sm"
                           variant="emerald"
-                          onClick={() => {
-                            runAction(service.transitionPayrollStatus, user, p.id, 'READY_FOR_PAYOUT', 'Approved via Approvals Hub');
+                          onClick={async () => {
+                            await runAction(service.transitionPayrollStatus, user, p.id, 'READY_FOR_PAYOUT', 'Approved via Approvals Hub');
                             toast.success('Payroll Approved', `${p.employeeName} ready for Payout team.`);
                           }}
                         >
@@ -596,8 +596,8 @@ export default function ApprovalsCenter() {
                         <WaterPillButton
                           size="sm"
                           variant="danger"
-                          onClick={() => {
-                            runAction(service.transitionPayrollStatus, user, p.id, 'ON_HOLD', 'Put on hold via Approvals Hub');
+                          onClick={async () => {
+                            await runAction(service.transitionPayrollStatus, user, p.id, 'ON_HOLD', 'Put on hold via Approvals Hub');
                             toast.warning('Payroll Held', `${p.employeeName} set to ON_HOLD.`);
                           }}
                         >
@@ -643,8 +643,8 @@ export default function ApprovalsCenter() {
                         <WaterPillButton
                           size="sm"
                           variant="emerald"
-                          onClick={() => {
-                            runAction(service.approveQuotation, user, q.id, 'APPROVED');
+                          onClick={async () => {
+                            await runAction(service.approveQuotation, user, q.id, 'APPROVED');
                             toast.success('Quotation Approved', `${q.id} approved.`);
                           }}
                         >
@@ -653,8 +653,8 @@ export default function ApprovalsCenter() {
                         <WaterPillButton
                           size="sm"
                           variant="danger"
-                          onClick={() => {
-                            runAction(service.approveQuotation, user, q.id, 'REJECTED');
+                          onClick={async () => {
+                            await runAction(service.approveQuotation, user, q.id, 'REJECTED');
                             toast.info('Quotation Rejected', `${q.id} marked REJECTED.`);
                           }}
                         >
@@ -706,8 +706,8 @@ export default function ApprovalsCenter() {
                         <WaterPillButton
                           size="sm"
                           variant="emerald"
-                          onClick={() => {
-                            runAction(service.approveAppProductionRelease, user, app.id);
+                          onClick={async () => {
+                            await runAction(service.approveAppProductionRelease, user, app.id);
                             toast.success('Production Release Authorized', `${app.name} authorized for Play Store release.`);
                           }}
                         >

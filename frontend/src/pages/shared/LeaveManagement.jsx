@@ -35,13 +35,17 @@ export default function LeaveManagement() {
     return canApprove ? db.leaves : db.leaves.filter((l) => l.userId === user.id);
   }, [db.leaves, canApprove, user.id]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.reason.trim()) return toast.warning('Reason Required', 'Please specify a reason for leave.');
-    runAction(service.submitLeaveRequest, user, form);
-    toast.success('Leave Requested', 'Submitted to HR for approval.');
-    setModalOpen(false);
-    setForm({ ...form, reason: '' });
+    try {
+      await runAction(service.submitLeaveRequest, user, form);
+      toast.success('Leave Requested', 'Submitted to HR for approval.');
+      setModalOpen(false);
+      setForm({ ...form, reason: '' });
+    } catch (err) {
+      toast.error('Submission Failed', err.message);
+    }
   };
 
   const columns = [
@@ -61,8 +65,8 @@ export default function LeaveManagement() {
               <WaterPillButton
                 size="sm"
                 variant="emerald"
-                onClick={() => {
-                  runAction(service.reviewLeave, user, r.id, 'APPROVED', 'Approved');
+                onClick={async () => {
+                  await runAction(service.reviewLeave, user, r.id, 'APPROVED', 'Approved');
                   toast.success('Leave Approved', `${r.employeeName}'s leave approved.`);
                 }}
               >
@@ -77,8 +81,8 @@ export default function LeaveManagement() {
             <WaterPillButton
               size="sm"
               variant="ghost"
-              onClick={() => {
-                runAction(service.reviewLeave, { ...user, role: 'HR' }, r.id, 'CANCELLED', 'Cancelled by employee');
+              onClick={async () => {
+                await runAction(service.reviewLeave, { ...user, role: 'HR' }, r.id, 'CANCELLED', 'Cancelled by employee');
                 toast.info('Leave Cancelled', 'Your leave request was cancelled.');
               }}
             >
@@ -154,8 +158,8 @@ export default function LeaveManagement() {
             <WaterPillButton variant="ghost" onClick={() => setRejectModal(null)}>Cancel</WaterPillButton>
             <WaterPillButton
               variant="danger"
-              onClick={() => {
-                runAction(service.reviewLeave, user, rejectModal.id, 'REJECTED', rejectReason || 'Declined by HR');
+              onClick={async () => {
+                await runAction(service.reviewLeave, user, rejectModal.id, 'REJECTED', rejectReason || 'Declined by HR');
                 toast.info('Leave Rejected', `Declined leave for ${rejectModal.employeeName}.`);
                 setRejectModal(null);
                 setRejectReason('');

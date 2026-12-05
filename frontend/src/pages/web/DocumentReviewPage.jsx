@@ -39,9 +39,9 @@ export default function DocumentReviewPage() {
     return db.documents.filter((d) => !q || d.title.toLowerCase().includes(q) || d.documentType.toLowerCase().includes(q));
   }, [db.documents, query]);
 
-  const handleUpload = (e) => {
+  const handleUpload = async (e) => {
     e.preventDefault();
-    runAction(service.createDocument, user, form);
+    await runAction(service.createDocument, user, form);
     toast.success('Document Uploaded', `Created v1 of "${form.title}".`);
     setUploadOpen(false);
     setForm({ ...form, title: '', figmaUrl: '', notes: '' });
@@ -101,8 +101,8 @@ export default function DocumentReviewPage() {
                   <WaterPillButton
                     size="sm"
                     variant="ghost"
-                    onClick={() => {
-                      runAction(service.addDocumentVersion, user, doc.id, { notes: 'Updated revision uploaded' });
+                    onClick={async () => {
+                      await runAction(service.addDocumentVersion, user, doc.id, { notes: 'Updated revision uploaded' });
                       toast.success('New Version Added', `Uploaded v${doc.versions.length + 1}`);
                     }}
                   >
@@ -154,10 +154,10 @@ export default function DocumentReviewPage() {
                   <WaterPillButton
                     size="sm"
                     variant="ghost"
-                    onClick={() => {
+                    onClick={async () => {
                       const txt = commentMap[doc.id];
                       if (!txt?.trim()) return;
-                      runAction(service.updateDocumentStatus, user, doc.id, doc.status, txt);
+                      await runAction(service.updateDocumentStatus, user, doc.id, doc.status, txt);
                       setCommentMap({ ...commentMap, [doc.id]: '' });
                       toast.success('Comment Added');
                     }}
@@ -172,15 +172,18 @@ export default function DocumentReviewPage() {
                   <WaterPillButton
                     size="sm"
                     variant="ghost"
-                    onClick={() => runAction(service.updateDocumentStatus, user, doc.id, 'REVISION_REQUIRED', 'Revision requested')}
+                    onClick={async () => {
+                      await runAction(service.updateDocumentStatus, user, doc.id, 'CHANGES_REQUESTED', 'Revision requested');
+                      toast.info('Changes Requested', doc.title);
+                    }}
                   >
                     Request Revision
                   </WaterPillButton>
                   <WaterPillButton
                     size="sm"
                     variant="emerald"
-                    onClick={() => {
-                      runAction(service.updateDocumentStatus, user, doc.id, 'APPROVED', 'Document approved');
+                    onClick={async () => {
+                      await runAction(service.updateDocumentStatus, user, doc.id, 'APPROVED', 'Document approved');
                       toast.success('Document Approved', doc.title);
                     }}
                   >

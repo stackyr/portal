@@ -1,9 +1,10 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Camera, Edit3, RotateCcw, Save, ShieldCheck, Trash2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { useToast } from '../../contexts/ToastContext';
+import { apiClient, USE_MOCK_API } from '../../services/api';
 import { processProfilePhotoFile } from '../../utils/imageUpload';
 import PageHeader from '../../components/shared/PageHeader';
 import BrandLogo from '../../components/shared/BrandLogo';
@@ -16,7 +17,7 @@ import { useFetchLoading } from '../../hooks/useFetchLoading';
 export default function CompanySettings() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { db, runAction, resetAllData, service } = useData();
+  const { db, runAction, resetAllData, refresh, service } = useData();
   const { toast } = useToast();
   const logoInputRef = useRef(null);
 
@@ -24,26 +25,41 @@ export default function CompanySettings() {
   const [confirmReset, setConfirmReset] = useState(false);
   const isFetching = useFetchLoading([], 220, false);
 
+  useEffect(() => {
+    setSettings(db.companySettings);
+  }, [db.companySettings]);
+
   const handleLogoUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const dataUrl = await processProfilePhotoFile(file, 256);
-      const next = { ...settings, companyLogo: dataUrl };
-      setSettings(next);
-      runAction(service.updateCompanySettings, user, next);
+      if (!USE_MOCK_API) {
+        const form = new FormData();
+        form.append('logo', file);
+        const res = await apiClient.post('/company/logo', form, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        const updated = res?.data?.data;
+        if (updated) setSettings(updated);
+        await refresh(false);
+      } else {
+        const dataUrl = await processProfilePhotoFile(file, 256);
+        const next = { ...settings, companyLogo: dataUrl };
+        setSettings(next);
+        await runAction(service.updateCompanySettings, user, next);
+      }
       toast.success('Company Logo Updated', 'Logo applied across header, login, and policy pages.');
     } catch (err) {
-      toast.error('Logo Upload Failed', err.message);
+      toast.error('Logo Upload Failed', err?.response?.data?.error || err.message);
     } finally {
       e.target.value = '';
     }
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     try {
-      runAction(service.updateCompanySettings, user, settings);
+      await runAction(service.updateCompanySettings, user, settings);
       toast.success('Company Settings Saved', 'Updated branding, quotation rates, GST, and Play Console policies.');
     } catch (err) {
       toast.error('Unauthorized', err.message);
@@ -280,10 +296,11 @@ export default function CompanySettings() {
         title="Reset All Mock Data?"
         message="This will restore the initial STACKYR seed dataset in localStorage. Any test records you added will be cleared."
         confirmLabel="Reset Database"
-        onConfirm={() => {
-          resetAllData();
-          setSettings(service.getSnapshot().companySettings);
-          toast.info('Database Restored', 'All mock records reset to initial seed state.');
+        onConfirm={async () => {
+          await resetAllData();
+          const snap = await service.getSnapshot();
+          if (snap?.companySettings) setSettings(snap.companySettings);
+          toast.info('Database Restored', 'All records refreshed cleanly.');
         }}
       />
     </div>

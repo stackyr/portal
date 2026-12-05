@@ -50,55 +50,64 @@ export default function LoginPage() {
     return <Navigate to="/dashboard" replace />;
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setSubmitting(true);
-    setTimeout(() => {
-      try {
-        const res = login(email, password);
-        if (res.requires2FA) {
-          toast.info('2FA Verification Required', 'Enter your 6-digit authenticator code.');
-          navigate('/2fa');
-        } else {
-          toast.success('Welcome to STACKYR OS', `Signed in as ${res.user.name}`);
-          navigate('/dashboard', { replace: true });
-        }
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setSubmitting(false);
+    try {
+      const res = await login(email, password);
+      if (res.requires2FA) {
+        toast.info('2FA Verification Required', 'Enter your 6-digit authenticator code.');
+        navigate('/2fa');
+      } else {
+        toast.success('Welcome to STACKYR OS', `Signed in as ${res.user.name}`);
+        navigate('/dashboard', { replace: true });
       }
-    }, 240);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleQuickLogin = (acc) => {
+  const handleQuickLogin = async (acc) => {
     if (quickLoadingId) return;
     setQuickLoadingId(acc.id);
-    setTimeout(() => {
-      try {
-        const res = quickLoginDemo(acc.id, false);
-        if (res.requires2FA) {
-          toast.info('2FA Gate', `Enter any 6 digits (e.g. 123456) for ${acc.name}.`);
-          navigate('/2fa');
-        } else {
-          toast.success('Signed In', `${acc.name} (${acc.role})`);
-          navigate('/dashboard', { replace: true });
-        }
-      } finally {
-        setQuickLoadingId(null);
+    try {
+      const res = await quickLoginDemo(acc.id, false);
+      if (res.requires2FA) {
+        toast.info('2FA Gate', `Enter your 6-digit authenticator code (dev: 123456) for ${acc.name}.`);
+        navigate('/2fa');
+      } else {
+        toast.success('Signed In', `${acc.name} (${acc.role})`);
+        navigate('/dashboard', { replace: true });
       }
-    }, 180);
+    } catch (err) {
+      toast.error('Login Failed', err.message);
+    } finally {
+      setQuickLoadingId(null);
+    }
   };
 
-  const demoAccounts = [
-    db.users.find((u) => u.role === 'FOUNDER'),
-    db.users.find((u) => u.role === 'PAYOUT'),
-    db.users.find((u) => u.role === 'HR'),
-    db.users.find((u) => u.role === 'ADMIN' && u.division === 'WEB'),
-    db.users.find((u) => u.role === 'STAFF' && u.division === 'WEB'),
-    db.users.find((u) => u.role === 'STAFF' && u.division === 'APPS'),
-  ].filter(Boolean);
+  const fallbackDemos = [
+    { id: 'usr_founder', name: 'Aarav Mehta', role: 'FOUNDER', division: 'ALL', designation: 'Founder & Chief Architect', avatarColor: '#22D3EE' },
+    { id: 'usr_payout', name: 'Riya Kapoor', role: 'PAYOUT', division: 'ALL', designation: 'Finance & Disbursement Lead', avatarColor: '#34D399' },
+    { id: 'usr_hr', name: 'Neha Sharma', role: 'HR', division: 'ALL', designation: 'Head of People & Payroll', avatarColor: '#A855F7' },
+    { id: 'usr_admin_web', name: 'Vikram Nair', role: 'ADMIN', division: 'WEB', designation: 'Principal Engineering Lead', avatarColor: '#6366F1' },
+    { id: 'usr_staff_web', name: 'Ananya Iyer', role: 'STAFF', division: 'WEB', designation: 'Frontend Developer', avatarColor: '#22D3EE' },
+    { id: 'usr_staff_apps', name: 'Meera Kulkarni', role: 'STAFF', division: 'APPS', designation: 'Android Developer', avatarColor: '#34D399' },
+  ];
+
+  const demoAccounts = db.users?.length
+    ? [
+        db.users.find((u) => u.role === 'FOUNDER'),
+        db.users.find((u) => u.role === 'PAYOUT'),
+        db.users.find((u) => u.role === 'HR'),
+        db.users.find((u) => u.role === 'ADMIN' && u.division === 'WEB'),
+        db.users.find((u) => u.role === 'STAFF' && u.division === 'WEB'),
+        db.users.find((u) => u.role === 'STAFF' && u.division === 'APPS'),
+      ].filter(Boolean)
+    : fallbackDemos;
 
   return (
     <div className="grid lg:grid-cols-12 gap-5 items-stretch">

@@ -26,23 +26,23 @@ export default function ProfileSettings() {
 
   const mandatory2FA = user?.role === ROLES.FOUNDER || user?.role === ROLES.PAYOUT;
 
-  const handlePhotoChange = (dataUrl) => {
+  const handlePhotoChange = async (dataUrl) => {
     setProfileImage(dataUrl);
     try {
-      runAction(service.updateEmployee, user, user.id, { profileImage: dataUrl });
-      refreshCurrentUser();
+      await runAction(service.updateEmployee, user, user.id, { profileImage: dataUrl });
+      await refreshCurrentUser();
     } catch (err) {
       toast.error('Error', err.message);
     }
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     try {
       const updates = { phone, profileImage, twoFactorEnabled: mandatory2FA ? true : twoFA };
       if (newPassword.trim()) updates.password = newPassword.trim();
-      runAction(service.updateEmployee, user, user.id, updates);
-      refreshCurrentUser();
+      await runAction(service.updateEmployee, user, user.id, updates);
+      await refreshCurrentUser();
       setNewPassword('');
       toast.success('Profile Saved', 'Security and contact preferences updated.');
     } catch (err) {

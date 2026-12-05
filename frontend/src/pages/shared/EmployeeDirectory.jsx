@@ -78,10 +78,10 @@ export default function EmployeeDirectory() {
     return null;
   };
 
-  const handleCreate = (e) => {
+  const handleCreate = async (e) => {
     e.preventDefault();
     try {
-      const created = runAction(service.createEmployee, user, {
+      const created = await runAction(service.createEmployee, user, {
         ...form,
         assignedDivisions: form.division === 'ALL' ? ['WEB', 'APPS'] : [form.division],
       });

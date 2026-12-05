@@ -34,9 +34,9 @@ export default function AttendanceManagement() {
   const myRecords = db.attendance.filter((a) => a.userId === user.id);
   const totalHours = myRecords.reduce((s, r) => s + (Number(r.hours) || 0), 0).toFixed(1);
 
-  const handleClock = () => {
+  const handleClock = async () => {
     try {
-      const res = runAction(service.checkInOut, user);
+      const res = await runAction(service.checkInOut, user);
       toast.success(
         res.action === 'CHECK_IN' ? 'Checked In' : 'Checked Out',
         `Recorded at ${res.action === 'CHECK_IN' ? res.record.checkIn : res.record.checkOut}`

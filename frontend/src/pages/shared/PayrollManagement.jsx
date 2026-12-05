@@ -52,10 +52,10 @@ export default function PayrollManagement() {
     setForm((f) => ({ ...f, staffId, baseAmount: emp?.baseSalary || 60000 }));
   };
 
-  const handleCreateDraft = (e) => {
+  const handleCreateDraft = async (e) => {
     e.preventDefault();
     try {
-      const rec = runAction(service.createPayrollDraft, user, form);
+      const rec = await runAction(service.createPayrollDraft, user, form);
       toast.success('Payroll Created', `${rec.employeeName} — ${rec.status} (${formatINR(rec.netPayable)})`);
       setDraftOpen(false);
     } catch (err) {
@@ -63,9 +63,9 @@ export default function PayrollManagement() {
     }
   };
 
-  const handleTransition = (id, status, comment = '') => {
+  const handleTransition = async (id, status, comment = '') => {
     try {
-      runAction(service.transitionPayrollStatus, user, id, status, comment);
+      await runAction(service.transitionPayrollStatus, user, id, status, comment);
       toast.success('Payroll Updated', `Transitioned to ${status}`);
       setReviewTarget(null);
       setFounderComment('');

@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { apiClient, extractApiError, USE_MOCK_API } from '../services/api';
 import { loadDb, saveDb } from '../services/mockDb';
 import { ROLES } from '../utils/permissions';
 import {
@@ -11,6 +12,19 @@ const AUTH_STORAGE_KEY = 'stackyr_session_v1';
 const PENDING_2FA_KEY = 'stackyr_pending_2fa_uid';
 const AuthContext = createContext(null);
 
+const DEMO_EMAIL_BY_ID = {
+  usr_founder: 'aarav@stackyr.io',
+  usr_payout: 'riya@stackyr.io',
+  usr_hr: 'neha@stackyr.io',
+  usr_admin_web: 'vikram@stackyr.io',
+  usr_admin_apps: 'karan@stackyr.io',
+  usr_staff_web: 'ananya@stackyr.io',
+  usr_staff_web2: 'devansh@stackyr.io',
+  usr_staff_apps: 'meera@stackyr.io',
+  usr_staff_apps2: 'rohan@stackyr.io',
+  usr_staff_design: 'sanya@stackyr.io',
+};
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [pending2FAUser, setPending2FAUser] = useState(null);
@@ -18,9 +32,29 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let active = true;
+
+    if (!USE_MOCK_API) {
+      apiClient
+        .get('/auth/me')
+        .then((res) => {
+          if (!active) return;
+          const me = res?.data?.data?.user || null;
+          setUser(me);
+        })
+        .catch(() => {
+          if (!active) return;
+          setUser(null);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+      return () => {
+        active = false;
+      };
+    }
+
     try {
       const db = loadDb();
-      // Restore session from cookie first, fallback to localStorage
       const cookieUid = getCookie('stackyr_session_uid');
       const savedId = cookieUid || localStorage.getItem(AUTH_STORAGE_KEY);
       if (savedId) {
@@ -45,14 +79,14 @@ export function AuthProvider({ children }) {
     }
     const timer = setTimeout(() => {
       if (active) setLoading(false);
-    }, 650);
+    }, 320);
     return () => {
       active = false;
       clearTimeout(timer);
     };
   }, []);
 
-  const completeLogin = useCallback((foundUser) => {
+  const completeMockLogin = useCallback((foundUser) => {
     const { password, ...safeUser } = foundUser;
     createSessionCookies(safeUser);
     localStorage.setItem(AUTH_STORAGE_KEY, safeUser.id);
@@ -91,7 +125,24 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback(
-    (email, password) => {
+    async (email, password) => {
+      if (!USE_MOCK_API) {
+        try {
+          const res = await apiClient.post('/auth/login', { email, password });
+          const data = res?.data?.data;
+          if (data?.requires2FA) {
+            start2FA(data.user);
+            return { requires2FA: true, user: data.user };
+          }
+          sessionStorage.removeItem(PENDING_2FA_KEY);
+          setPending2FAUser(null);
+          setUser(data.user);
+          return { requires2FA: false, user: data.user };
+        } catch (err) {
+          throw new Error(extractApiError(err, 'Invalid credentials.'));
+        }
+      }
+
       const db = loadDb();
       const found = db.users.find((u) => u.email.toLowerCase() === String(email).trim().toLowerCase());
       if (!found || found.password !== password) {
@@ -121,25 +172,45 @@ export function AuthProvider({ children }) {
         start2FA(found);
         return { requires2FA: true, user: found };
       }
-      const loggedIn = completeLogin(found);
+      const loggedIn = completeMockLogin(found);
       return { requires2FA: false, user: loggedIn };
     },
-    [completeLogin, start2FA]
+    [completeMockLogin, start2FA]
   );
 
   const verify2FA = useCallback(
-    (code) => {
+    async (code) => {
       if (!pending2FAUser) throw new Error('No pending 2FA session.');
+
+      if (!USE_MOCK_API) {
+        try {
+          const res = await apiClient.post('/auth/2fa/verify', { code: String(code || '').trim() });
+          const verifiedUser = res?.data?.data?.user;
+          sessionStorage.removeItem(PENDING_2FA_KEY);
+          setPending2FAUser(null);
+          setUser(verifiedUser);
+          return verifiedUser;
+        } catch (err) {
+          throw new Error(extractApiError(err, 'Invalid 6-digit TOTP verification code.'));
+        }
+      }
+
       if (!/^\d{6}$/.test(String(code || '').trim())) {
         throw new Error('Enter a valid 6-digit TOTP authenticator code (e.g. 123456).');
       }
-      return completeLogin(pending2FAUser);
+      return completeMockLogin(pending2FAUser);
     },
-    [pending2FAUser, completeLogin]
+    [pending2FAUser, completeMockLogin]
   );
 
   const quickLoginDemo = useCallback(
-    (userId, bypass2FA = false) => {
+    async (userId, bypass2FA = false) => {
+      if (!USE_MOCK_API) {
+        const email = DEMO_EMAIL_BY_ID[userId];
+        if (!email) throw new Error('Demo user not found.');
+        return login(email, 'password123');
+      }
+
       const db = loadDb();
       const found = db.users.find((u) => u.id === userId);
       if (!found) throw new Error('Demo user not found.');
@@ -148,13 +219,20 @@ export function AuthProvider({ children }) {
         start2FA(found);
         return { requires2FA: true };
       }
-      const loggedIn = completeLogin(found);
+      const loggedIn = completeMockLogin(found);
       return { requires2FA: false, user: loggedIn };
     },
-    [completeLogin, start2FA]
+    [completeMockLogin, login, start2FA]
   );
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    if (!USE_MOCK_API) {
+      try {
+        await apiClient.post('/auth/logout');
+      } catch {
+        // clear client state regardless
+      }
+    }
     setUser(null);
     setPending2FAUser(null);
     localStorage.removeItem(AUTH_STORAGE_KEY);
@@ -162,8 +240,18 @@ export function AuthProvider({ children }) {
     clearSessionCookies();
   }, []);
 
-  const refreshCurrentUser = useCallback(() => {
+  const refreshCurrentUser = useCallback(async () => {
     if (!user) return;
+    if (!USE_MOCK_API) {
+      try {
+        const res = await apiClient.get('/auth/me');
+        const me = res?.data?.data?.user;
+        if (me) setUser(me);
+      } catch {
+        // ignore
+      }
+      return;
+    }
     const db = loadDb();
     const found = db.users.find((u) => u.id === user.id);
     if (found) {

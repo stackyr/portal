@@ -1,11 +1,39 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { INITIAL_COMPANY_SETTINGS } from '../mock/seedData';
+import { USE_MOCK_API } from '../services/api';
+import { apiService } from '../services/apiService';
 import { loadDb, resetDb } from '../services/mockDb';
 import { stackyrService } from '../services/mockServices/stackyrService';
+import { useAuth } from './AuthContext';
 
 const DataContext = createContext(null);
 
+function createEmptyDb() {
+  return {
+    companySettings: structuredClone(INITIAL_COMPANY_SETTINGS),
+    users: [],
+    workspaces: [],
+    tasks: [],
+    payrolls: [],
+    attendance: [],
+    leaves: [],
+    libraryItems: [],
+    clientIntakes: [],
+    quotations: [],
+    documents: [],
+    apps: [],
+    closedTesting: [],
+    appRevenues: [],
+    appBonuses: [],
+    vaultCredentials: [],
+    notifications: [],
+    auditLogs: [],
+  };
+}
+
 export function DataProvider({ children }) {
-  const [db, setDb] = useState(() => loadDb());
+  const { user } = useAuth();
+  const [db, setDb] = useState(() => (USE_MOCK_API ? loadDb() : createEmptyDb()));
   const [isFetching, setIsFetching] = useState(false);
   const [fetchEpoch, setFetchEpoch] = useState(0);
   const fetchTimerRef = useRef(null);
@@ -16,7 +44,37 @@ export function DataProvider({ children }) {
     };
   }, []);
 
-  const triggerFetch = useCallback((durationMs = 260, bumpEpoch = false) => {
+  const hydrateLiveData = useCallback(async (withLoader = false) => {
+    if (USE_MOCK_API) return null;
+    if (withLoader) setIsFetching(true);
+    try {
+      if (user) {
+        const snap = await apiService.getSnapshot();
+        if (snap) setDb((prev) => ({ ...prev, ...snap }));
+        return snap;
+      }
+      const pub = await apiService.getPublicConfig();
+      if (pub) {
+        setDb((prev) => ({
+          ...createEmptyDb(),
+          companySettings: { ...prev.companySettings, ...pub },
+        }));
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      if (withLoader) setIsFetching(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!USE_MOCK_API) {
+      hydrateLiveData(Boolean(user));
+    }
+  }, [user?.id, hydrateLiveData]);
+
+  const triggerFetch = useCallback((durationMs = 220, bumpEpoch = false) => {
     if (fetchTimerRef.current) clearTimeout(fetchTimerRef.current);
     setIsFetching(true);
     if (bumpEpoch) {
@@ -29,27 +87,45 @@ export function DataProvider({ children }) {
   }, []);
 
   const refresh = useCallback(
-    (withAnimation = true) => {
+    async (withAnimation = true) => {
+      if (!USE_MOCK_API) {
+        if (withAnimation) setFetchEpoch((e) => e + 1);
+        await hydrateLiveData(withAnimation);
+        return;
+      }
       setDb(loadDb());
       if (withAnimation) {
-        triggerFetch(280, true);
+        triggerFetch(240, true);
       }
     },
-    [triggerFetch]
+    [hydrateLiveData, triggerFetch]
   );
 
-  const resetAllData = useCallback(() => {
+  const resetAllData = useCallback(async () => {
+    if (!USE_MOCK_API) {
+      await hydrateLiveData(true);
+      return;
+    }
     const fresh = resetDb();
     setDb(fresh);
-    triggerFetch(320, true);
-  }, [triggerFetch]);
+    triggerFetch(280, true);
+  }, [hydrateLiveData, triggerFetch]);
 
-  // Wrap service actions so any call automatically triggers UI re-render
-  const runAction = useCallback((fn, ...args) => {
-    const result = fn(...args);
-    setDb(loadDb());
-    return result;
-  }, []);
+  // Works identically for synchronous mock actions and async live API actions
+  const runAction = useCallback(
+    async (fn, ...args) => {
+      const result = await fn(...args);
+      if (!USE_MOCK_API) {
+        await hydrateLiveData(false);
+      } else {
+        setDb(loadDb());
+      }
+      return result;
+    },
+    [hydrateLiveData]
+  );
+
+  const activeService = USE_MOCK_API ? stackyrService : apiService;
 
   return (
     <DataContext.Provider
@@ -61,7 +137,7 @@ export function DataProvider({ children }) {
         refresh,
         resetAllData,
         runAction,
-        service: stackyrService,
+        service: activeService,
       }}
     >
       {children}

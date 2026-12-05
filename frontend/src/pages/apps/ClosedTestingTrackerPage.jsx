@@ -45,9 +45,9 @@ export default function ClosedTestingTrackerPage() {
   const daysMet = completedDays >= policy.closedTestingRequiredDays;
   const eligibleForProduction = testersMet && daysMet;
 
-  const handleSaveDay = (e) => {
+  const handleSaveDay = async (e) => {
     e.preventDefault();
-    runAction(service.updateClosedTestingDay, user, selectedAppId, editingDay.day, dayForm);
+    await runAction(service.updateClosedTestingDay, user, selectedAppId, editingDay.day, dayForm);
     toast.success(`Day ${String(editingDay.day).padStart(2, '0')} Updated`, `${dayForm.activeTesters} active testers logged.`);
     setEditingDay(null);
   };

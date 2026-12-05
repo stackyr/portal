@@ -102,9 +102,9 @@ export default function ModularLibrary({ defaultCategory = 'ALL' }) {
     toast.success('Package Downloaded', `Downloaded ${item.title}`);
   };
 
-  const handleCreateSubmit = (payload) => {
+  const handleCreateSubmit = async (payload) => {
     try {
-      const created = runAction(service.createLibraryItem, user, payload);
+      const created = await runAction(service.createLibraryItem, user, payload);
       toast.success(
         created.isPublished ? 'Published to Library' : 'Submitted for Approval',
         created.isPublished
@@ -226,8 +226,8 @@ export default function ModularLibrary({ defaultCategory = 'ALL' }) {
                         <WaterPillButton
                           size="sm"
                           variant="emerald"
-                          onClick={() => {
-                            runAction(service.reviewLibraryItem, user, item.id, 'APPROVED');
+                          onClick={async () => {
+                            await runAction(service.reviewLibraryItem, user, item.id, 'APPROVED');
                             toast.success('Approved & Published', item.title);
                           }}
                         >
@@ -237,8 +237,8 @@ export default function ModularLibrary({ defaultCategory = 'ALL' }) {
                           <WaterPillButton
                             size="sm"
                             variant="danger"
-                            onClick={() => {
-                              runAction(service.reviewLibraryItem, user, item.id, 'REJECTED', 'Needs revision');
+                            onClick={async () => {
+                              await runAction(service.reviewLibraryItem, user, item.id, 'REJECTED', 'Needs revision');
                               toast.info('Submission Rejected', item.title);
                             }}
                           >
@@ -251,8 +251,8 @@ export default function ModularLibrary({ defaultCategory = 'ALL' }) {
                       <WaterPillButton
                         size="sm"
                         variant="ghost"
-                        onClick={() => {
-                          runAction(service.togglePublishLibraryItem, user, item.id, false);
+                        onClick={async () => {
+                          await runAction(service.togglePublishLibraryItem, user, item.id, false);
                           toast.info('Unpublished', item.title);
                         }}
                       >

@@ -60,7 +60,7 @@ export default function TeamWorkspace() {
     }));
   };
 
-  const handleCreate = (e) => {
+  const handleCreate = async (e) => {
     e.preventDefault();
     try {
       const roleAssignments = {};
@@ -70,7 +70,7 @@ export default function TeamWorkspace() {
       });
       if (form.teamLeaderId) roleAssignments[form.teamLeaderId] = 'Project Lead';
 
-      const ws = runAction(service.createWorkspace, user, {
+      const ws = await runAction(service.createWorkspace, user, {
         ...form,
         memberIds: Array.from(new Set([form.teamLeaderId, ...form.memberIds].filter(Boolean))),
         roleAssignments,

@@ -86,8 +86,8 @@ export default function ReleasePipelinePage() {
           {canApproveRelease && !app.founderReleaseApproved && (
             <WaterPillButton
               variant="emerald"
-              onClick={() => {
-                runAction(service.approveAppProductionRelease, user, app.id);
+              onClick={async () => {
+                await runAction(service.approveAppProductionRelease, user, app.id);
                 toast.success('Production Release Authorized', `${app.name} approved for Play Store release.`);
               }}
             >
@@ -96,10 +96,10 @@ export default function ReleasePipelinePage() {
           )}
           {currentIdx < STAGES.length - 1 && (
             <WaterPillButton
-              onClick={() => {
+              onClick={async () => {
                 const nextStage = STAGES[currentIdx + 1];
                 try {
-                  runAction(service.advanceAppReleaseStage, user, app.id, nextStage);
+                  await runAction(service.advanceAppReleaseStage, user, app.id, nextStage);
                   toast.success('Stage Advanced', `${app.name} moved to ${nextStage}.`);
                 } catch (err) {
                   toast.error('Release Gate Blocked', err.message);
@@ -127,7 +127,9 @@ export default function ReleasePipelinePage() {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => runAction(service.toggleChecklistItem, user, app.id, stage, item.id)}
+                    onClick={async () => {
+                      await runAction(service.toggleChecklistItem, user, app.id, stage, item.id);
+                    }}
                     className="w-full flex items-start gap-2.5 p-2.5 rounded-xl bg-[var(--surface-secondary)] hover:bg-white/10 text-left text-xs transition cursor-pointer"
                   >
                     {item.done ? (

@@ -249,7 +249,7 @@ export default function TopGlassBar({ onOpenMobileNav }) {
                   <span className="text-xs font-bold text-[var(--text-primary)]">Notifications ({unreadCount} unread)</span>
                   <button
                     type="button"
-                    onClick={() => runAction(service.markAllNotificationsReadForUser, user, division)}
+                    onClick={async () => await runAction(service.markAllNotificationsReadForUser, user, division)}
                     className="text-[11px] text-[var(--accent-primary)] hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <CheckCheck className="w-3 h-3" /> Mark all
@@ -260,8 +260,8 @@ export default function TopGlassBar({ onOpenMobileNav }) {
                     <button
                       key={n.id}
                       type="button"
-                      onClick={() => {
-                        runAction(service.markNotificationRead, n.id);
+                      onClick={async () => {
+                        await runAction(service.markNotificationRead, n.id);
                         close();
                         if (n.link) navigate(n.link);
                       }}

@@ -55,7 +55,7 @@ export default function NotificationCenter() {
                 <ClipboardCheck className="w-4 h-4" /> Approvals Hub
               </WaterPillButton>
             )}
-            <WaterPillButton variant="ghost" onClick={() => runAction(service.markAllNotificationsReadForUser, user, division)}>
+            <WaterPillButton variant="ghost" onClick={async () => await runAction(service.markAllNotificationsReadForUser, user, division)}>
               <CheckCheck className="w-4 h-4" /> Mark All Read
             </WaterPillButton>
           </div>
@@ -83,8 +83,8 @@ export default function NotificationCenter() {
             <LiquidGlassCard
               key={n.id}
               hover
-              onClick={() => {
-                runAction(service.markNotificationRead, n.id);
+              onClick={async () => {
+                await runAction(service.markNotificationRead, n.id);
                 if (n.link) navigate(n.link);
               }}
               className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
@@ -106,9 +106,9 @@ export default function NotificationCenter() {
                 <button
                   type="button"
                   title="Dismiss notification"
-                  onClick={(e) => {
+                  onClick={async (e) => {
                     e.stopPropagation();
-                    runAction(service.deleteNotification, n.id);
+                    await runAction(service.deleteNotification, n.id);
                   }}
                   className="p-1.5 rounded-full hover:bg-red-500/15 text-[var(--text-secondary)] hover:text-red-400 transition cursor-pointer"
                 >

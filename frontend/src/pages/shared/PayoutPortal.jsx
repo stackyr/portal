@@ -44,10 +44,10 @@ export default function PayoutPortal() {
   const readyQueue = visibleRecords.filter((p) => ['FOUNDER_APPROVED', 'READY_FOR_PAYOUT'].includes(p.status));
   const paidList = visibleRecords.filter((p) => p.status === 'PAID');
 
-  const handleDisburse = (e) => {
+  const handleDisburse = async (e) => {
     e.preventDefault();
     try {
-      const updated = runAction(service.disbursePayout, user, disburseTarget.id, {
+      const updated = await runAction(service.disbursePayout, user, disburseTarget.id, {
         transactionId: txnId,
         paymentDate: payDate,
       });
