@@ -10,30 +10,31 @@ import { useAuth } from './AuthContext';
 
 const ThemeContext = createContext(null);
 
+const ORG_DEFAULT_CACHE_KEY = 'stackyr_org_default_cache_v1';
+const BOOT_CSS_VARS_KEY = 'stackyr_boot_css_vars_v1';
+const LAST_UID_KEY = 'stackyr_last_uid_v1';
+
 function getPrefsKey(userId) {
   return `stackyr_theme_prefs_${userId || 'guest'}`;
 }
 
-function mergeOrgDefaultPrefs(org) {
-  if (org && typeof org === 'object') {
-    return { ...DEFAULT_APPEARANCE_PREFS, ...org };
+function getBootUserIdHint() {
+  try {
+    return localStorage.getItem(LAST_UID_KEY) || localStorage.getItem('stackyr_session_v1') || null;
+  } catch {
+    return null;
   }
-  return { ...DEFAULT_APPEARANCE_PREFS };
-}
-
-function mergeCustomThemes(existing = [], orgDefaults = null) {
-  const list = Array.isArray(existing) ? [...existing] : [];
-  const custom = orgDefaults?.customThemeData;
-  if (custom?.id) {
-    const idx = list.findIndex((t) => t.id === custom.id);
-    if (idx >= 0) list[idx] = custom;
-    else list.unshift(custom);
-  }
-  return list;
 }
 
 function getOrgDefaultPrefs() {
   try {
+    const cachedRaw = localStorage.getItem(ORG_DEFAULT_CACHE_KEY);
+    if (cachedRaw) {
+      const cached = JSON.parse(cachedRaw);
+      if (cached && typeof cached === 'object') {
+        return mergeOrgDefaultPrefs(cached);
+      }
+    }
     const db = loadDb();
     return mergeOrgDefaultPrefs(db?.companySettings?.defaultThemeConfig);
   } catch {
@@ -41,17 +42,42 @@ function getOrgDefaultPrefs() {
   }
 }
 
+function computeInitialPrefs() {
+  const orgDefaults = getOrgDefaultPrefs();
+  const hintUid = getBootUserIdHint();
+  try {
+    const raw = localStorage.getItem(getPrefsKey(hintUid));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed._followingCompanyDefault === false) {
+        return {
+          ...orgDefaults,
+          ...parsed,
+          customThemes: mergeCustomThemes(parsed.customThemes, orgDefaults),
+          _followingCompanyDefault: false,
+        };
+      }
+      return {
+        ...orgDefaults,
+        favorites: parsed.favorites || orgDefaults.favorites,
+        customThemes: mergeCustomThemes(parsed.customThemes, orgDefaults),
+        _followingCompanyDefault: true,
+      };
+    }
+  } catch {
+    // fallback
+  }
+  return {
+    ...orgDefaults,
+    customThemes: mergeCustomThemes(orgDefaults.customThemes, orgDefaults),
+    _followingCompanyDefault: true,
+  };
+}
+
 export function ThemeProvider({ children }) {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [companyDefaultConfig, setCompanyDefaultConfig] = useState(() => getOrgDefaultPrefs());
-  const [prefs, setPrefs] = useState(() => {
-    const orgDefaults = getOrgDefaultPrefs();
-    return {
-      ...orgDefaults,
-      customThemes: mergeCustomThemes(orgDefaults.customThemes, orgDefaults),
-      _followingCompanyDefault: true,
-    };
-  });
+  const [prefs, setPrefs] = useState(() => computeInitialPrefs());
   const [systemPrefersDark, setSystemPrefersDark] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia
       ? window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -86,9 +112,21 @@ export function ThemeProvider({ children }) {
         const res = await apiClient.get(`/company/public-config?t=${Date.now()}`, {
           timeout: 4000,
         });
-        const remoteOrg = res?.data?.data?.defaultThemeConfig;
+        const pubData = res?.data?.data;
+        if (pubData) {
+          try {
+            localStorage.setItem(
+              'stackyr_public_brand_v1',
+              JSON.stringify({ brandShortName: pubData.brandShortName, companyLogo: pubData.companyLogo })
+            );
+          } catch {}
+        }
+        const remoteOrg = pubData?.defaultThemeConfig;
         if (remoteOrg && typeof remoteOrg === 'object') {
           orgDefaults = mergeOrgDefaultPrefs(remoteOrg);
+          try {
+            localStorage.setItem(ORG_DEFAULT_CACHE_KEY, JSON.stringify(remoteOrg));
+          } catch {}
         }
       } catch {
         // fallback to local org default if backend is unreachable
@@ -100,16 +138,16 @@ export function ThemeProvider({ children }) {
 
   // Load user-specific preferences or apply fetched Admin/Founder company default
   useEffect(() => {
+    if (authLoading) return undefined;
     let active = true;
+    const resolvedUid = user?.id || null;
     const applyLoadedPrefs = (orgDefaults) => {
       if (!active) return;
       const orgStamp = orgDefaults.publishedAt || orgDefaults.updatedAt || null;
       try {
-        const raw = localStorage.getItem(getPrefsKey(user?.id));
+        const raw = localStorage.getItem(getPrefsKey(resolvedUid));
         if (raw) {
           const parsed = JSON.parse(raw);
-          // Respect explicit personal theme overrides until user clicks Reset Default;
-          // new visitors, followers, and legacy unflagged caches receive Founder's published default.
           if (parsed._followingCompanyDefault === false) {
             setPrefs({
               ...orgDefaults,
@@ -151,7 +189,7 @@ export function ThemeProvider({ children }) {
     }
 
     const onStorageSync = (e) => {
-      if (e.key === 'stackyr_db_v1') {
+      if (e.key === 'stackyr_db_v1' || e.key === ORG_DEFAULT_CACHE_KEY) {
         const updatedOrg = getOrgDefaultPrefs();
         setCompanyDefaultConfig(updatedOrg);
         applyLoadedPrefs(updatedOrg);
@@ -172,11 +210,16 @@ export function ThemeProvider({ children }) {
       window.removeEventListener('storage', onStorageSync);
       window.removeEventListener('focus', onWindowFocus);
     };
-  }, [user?.id, fetchCompanyDefault]);
+  }, [authLoading, user?.id, fetchCompanyDefault]);
 
   const refreshCompanyDefault = useCallback(
     (explicitOrg = null, { applyToCurrentUser = false } = {}) => {
       const orgDefaults = explicitOrg ? mergeOrgDefaultPrefs(explicitOrg) : getOrgDefaultPrefs();
+      if (explicitOrg && typeof explicitOrg === 'object') {
+        try {
+          localStorage.setItem(ORG_DEFAULT_CACHE_KEY, JSON.stringify(explicitOrg));
+        } catch {}
+      }
       const orgStamp = orgDefaults.publishedAt || orgDefaults.updatedAt || null;
       setCompanyDefaultConfig(orgDefaults);
       setPrefs((prev) => {
@@ -244,29 +287,35 @@ export function ThemeProvider({ children }) {
     const intensityScale = prefs.glassIntensity === 'subtle' ? 0.65 : prefs.glassIntensity === 'strong' ? 1.55 : 1;
     const accentPrimary = prefs.accentColor || activeTheme.accentPrimary;
 
-    root.style.setProperty('--app-background', base.appBackground);
-    root.style.setProperty('--app-background-secondary', base.appBackgroundSecondary || base.appBackground);
-    root.style.setProperty('--surface-primary', scaleRgbaAlpha(base.surfacePrimary, intensityScale));
-    root.style.setProperty('--surface-secondary', scaleRgbaAlpha(base.surfaceSecondary || base.surfacePrimary, intensityScale));
-    root.style.setProperty('--surface-elevated', base.surfaceElevated || base.appBackgroundSecondary);
-    root.style.setProperty('--accent-primary', accentPrimary);
-    root.style.setProperty('--accent-secondary', activeTheme.accentSecondary || accentPrimary);
-    root.style.setProperty('--accent-emerald', activeTheme.accentEmerald || '#34D399');
-    root.style.setProperty('--text-primary', base.textPrimary);
-    root.style.setProperty('--text-secondary', base.textSecondary);
-    root.style.setProperty('--border-primary', base.borderPrimary);
-    root.style.setProperty('--glass-blur', blurMap[prefs.glassBlur] || '24px');
-    root.style.setProperty('--card-radius', radiusMap[prefs.borderRadius] || '28px');
-    root.style.setProperty('--density-pad', densityPadMap[prefs.interfaceDensity] || '1.25rem');
-    root.style.setProperty('--font-sans', fontMap[prefs.typography] || fontMap.default);
-    root.style.setProperty(
-      '--orb-1',
-      prefs.accentColor
+    const bootVars = {
+      mode: effectiveMode,
+      '--app-background': base.appBackground,
+      '--app-background-secondary': base.appBackgroundSecondary || base.appBackground,
+      '--surface-primary': scaleRgbaAlpha(base.surfacePrimary, intensityScale),
+      '--surface-secondary': scaleRgbaAlpha(base.surfaceSecondary || base.surfacePrimary, intensityScale),
+      '--surface-elevated': base.surfaceElevated || base.appBackgroundSecondary,
+      '--accent-primary': accentPrimary,
+      '--accent-secondary': activeTheme.accentSecondary || accentPrimary,
+      '--accent-emerald': activeTheme.accentEmerald || '#34D399',
+      '--text-primary': base.textPrimary,
+      '--text-secondary': base.textSecondary,
+      '--border-primary': base.borderPrimary,
+      '--glass-blur': blurMap[prefs.glassBlur] || '24px',
+      '--card-radius': radiusMap[prefs.borderRadius] || '28px',
+      '--density-pad': densityPadMap[prefs.interfaceDensity] || '1.25rem',
+      '--font-sans': fontMap[prefs.typography] || fontMap.default,
+      '--orb-1': prefs.accentColor
         ? `color-mix(in srgb, ${accentPrimary} 28%, transparent)`
-        : activeTheme.orb1 || 'rgba(34,211,238,0.22)'
-    );
-    root.style.setProperty('--orb-2', activeTheme.orb2 || 'rgba(99,102,241,0.20)');
-    root.style.setProperty('--orb-3', activeTheme.orb3 || 'rgba(52,211,153,0.16)');
+        : activeTheme.orb1 || 'rgba(34,211,238,0.22)',
+      '--orb-2': activeTheme.orb2 || 'rgba(99,102,241,0.20)',
+      '--orb-3': activeTheme.orb3 || 'rgba(52,211,153,0.16)',
+    };
+    Object.entries(bootVars).forEach(([k, v]) => {
+      if (k.startsWith('--')) root.style.setProperty(k, v);
+    });
+    try {
+      localStorage.setItem(BOOT_CSS_VARS_KEY, JSON.stringify(bootVars));
+    } catch {}
 
     root.setAttribute('data-theme-mode', effectiveMode);
     root.setAttribute('data-animation', prefs.animationMode || 'smooth');

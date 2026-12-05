@@ -9,6 +9,7 @@ import {
 } from '../utils/cookies';
 
 const AUTH_STORAGE_KEY = 'stackyr_session_v1';
+const LAST_UID_KEY = 'stackyr_last_uid_v1';
 const PENDING_2FA_KEY = 'stackyr_pending_2fa_uid';
 const AuthContext = createContext(null);
 
@@ -40,10 +41,17 @@ export function AuthProvider({ children }) {
           if (!active) return;
           const me = res?.data?.data?.user || null;
           setUser(me);
+          try {
+            if (me?.id) localStorage.setItem(LAST_UID_KEY, me.id);
+            else localStorage.removeItem(LAST_UID_KEY);
+          } catch {}
         })
         .catch(() => {
           if (!active) return;
           setUser(null);
+          try {
+            localStorage.removeItem(LAST_UID_KEY);
+          } catch {}
         })
         .finally(() => {
           if (active) setLoading(false);
@@ -77,12 +85,9 @@ export function AuthProvider({ children }) {
     } catch {
       // ignore storage errors on boot
     }
-    const timer = setTimeout(() => {
-      if (active) setLoading(false);
-    }, 320);
+    setLoading(false);
     return () => {
       active = false;
-      clearTimeout(timer);
     };
   }, []);
 
@@ -135,6 +140,9 @@ export function AuthProvider({ children }) {
             return { requires2FA: true, user: data.user };
           }
           sessionStorage.removeItem(PENDING_2FA_KEY);
+          try {
+            if (data.user?.id) localStorage.setItem(LAST_UID_KEY, data.user.id);
+          } catch {}
           setPending2FAUser(null);
           setUser(data.user);
           return { requires2FA: false, user: data.user };
@@ -187,6 +195,9 @@ export function AuthProvider({ children }) {
           const res = await apiClient.post('/auth/2fa/verify', { code: String(code || '').trim() });
           const verifiedUser = res?.data?.data?.user;
           sessionStorage.removeItem(PENDING_2FA_KEY);
+          try {
+            if (verifiedUser?.id) localStorage.setItem(LAST_UID_KEY, verifiedUser.id);
+          } catch {}
           setPending2FAUser(null);
           setUser(verifiedUser);
           return verifiedUser;
@@ -236,6 +247,7 @@ export function AuthProvider({ children }) {
     setUser(null);
     setPending2FAUser(null);
     localStorage.removeItem(AUTH_STORAGE_KEY);
+    localStorage.removeItem(LAST_UID_KEY);
     sessionStorage.removeItem(PENDING_2FA_KEY);
     clearSessionCookies();
   }, []);

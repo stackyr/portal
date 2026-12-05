@@ -22,12 +22,13 @@ export function TopProgressBar({ active = false }) {
 
 export function AppSplashLoader({
   title = 'Initializing STACKYR OS',
-  subtitle = 'Restoring session, liquid theme tokens & division telemetry...',
+  subtitle = 'Restoring workspace, security session & Liquid Glass theme...',
   fullScreen = true,
 }) {
   const brand = useMemo(() => {
     try {
-      const settings = loadDb()?.companySettings || {};
+      const cachedOrg = JSON.parse(localStorage.getItem('stackyr_public_brand_v1') || 'null');
+      const settings = cachedOrg || loadDb()?.companySettings || {};
       return {
         shortName: settings.brandShortName || 'STACKYR',
         logo: settings.companyLogo || '',
@@ -44,14 +45,17 @@ export function AppSplashLoader({
       className={`${
         fullScreen ? 'min-h-[100dvh]' : 'min-h-[60vh]'
       } relative flex flex-col items-center justify-center p-6 overflow-hidden`}
+      style={
+        fullScreen
+          ? {
+              background:
+                'radial-gradient(circle at 20% 20%, var(--orb-1, rgba(34, 211, 238, 0.14)), transparent 45%), radial-gradient(circle at 80% 75%, var(--orb-2, rgba(99, 102, 241, 0.16)), transparent 48%), var(--app-background, #060913)',
+            }
+          : undefined
+      }
     >
-      {fullScreen && <FloatingOrbs />}
-      <motion.div
-        initial={{ opacity: 0.85, scale: 0.98 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 liquid-glass px-8 py-9 sm:px-10 sm:py-9 max-w-[420px] w-full text-center space-y-5"
-      >
+      {!fullScreen && <FloatingOrbs />}
+      <div className="relative z-10 liquid-glass px-8 py-9 max-w-[420px] w-full text-center space-y-5 !rounded-[24px]">
         <div className="relative w-20 h-20 mx-auto flex items-center justify-center">
           <div className="absolute inset-0 liquid-loader-ring" />
           <div className="absolute inset-2 liquid-loader-ring-reverse" />
@@ -78,7 +82,7 @@ export function AppSplashLoader({
         <div className="h-1.5 w-full rounded-full overflow-hidden bg-[var(--surface-secondary)] border border-[var(--border-primary)]">
           <div className="h-full w-1/2 rounded-full liquid-progress-bar" />
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }
