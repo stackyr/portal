@@ -35,8 +35,11 @@ export function DataProvider({ children }) {
   const { user } = useAuth();
   const [db, setDb] = useState(() => (USE_MOCK_API ? loadDb() : createEmptyDb()));
   const [isFetching, setIsFetching] = useState(false);
+  const [hydratedUserId, setHydratedUserId] = useState(() => (USE_MOCK_API ? '__MOCK__' : null));
+  const [publicHydrated, setPublicHydrated] = useState(() => USE_MOCK_API);
   const [fetchEpoch, setFetchEpoch] = useState(0);
   const fetchTimerRef = useRef(null);
+  const inFlightRef = useRef(0);
 
   useEffect(() => {
     return () => {
@@ -46,11 +49,17 @@ export function DataProvider({ children }) {
 
   const hydrateLiveData = useCallback(async (withLoader = false) => {
     if (USE_MOCK_API) return null;
-    if (withLoader) setIsFetching(true);
+    const targetUserId = user?.id || null;
+    if (withLoader) {
+      inFlightRef.current += 1;
+      setIsFetching(true);
+    }
     try {
-      if (user) {
+      if (targetUserId) {
         const snap = await apiService.getSnapshot();
         if (snap) setDb((prev) => ({ ...prev, ...snap }));
+        setPublicHydrated(true);
+        setHydratedUserId(targetUserId);
         return snap;
       }
       const pub = await apiService.getPublicConfig();
@@ -60,16 +69,30 @@ export function DataProvider({ children }) {
           companySettings: { ...prev.companySettings, ...pub },
         }));
       }
+      setPublicHydrated(true);
+      setHydratedUserId(null);
       return null;
     } catch {
+      if (targetUserId) {
+        setHydratedUserId(targetUserId);
+      }
+      setPublicHydrated(true);
       return null;
     } finally {
-      if (withLoader) setIsFetching(false);
+      if (withLoader) {
+        inFlightRef.current = Math.max(0, inFlightRef.current - 1);
+        if (inFlightRef.current === 0) {
+          setIsFetching(false);
+        }
+      }
     }
   }, [user]);
 
   useEffect(() => {
     if (!USE_MOCK_API) {
+      if (!user?.id) {
+        setHydratedUserId(null);
+      }
       hydrateLiveData(Boolean(user));
     }
   }, [user?.id, hydrateLiveData]);
@@ -126,12 +149,16 @@ export function DataProvider({ children }) {
   );
 
   const activeService = USE_MOCK_API ? stackyrService : apiService;
+  const hasHydrated = USE_MOCK_API || !user?.id || hydratedUserId === user.id;
+  const effectiveIsFetching = isFetching || !hasHydrated;
 
   return (
     <DataContext.Provider
       value={{
         db,
-        isFetching,
+        isFetching: effectiveIsFetching,
+        hasHydrated,
+        publicHydrated: USE_MOCK_API || publicHydrated || hydratedUserId !== null,
         fetchEpoch,
         triggerFetch,
         refresh,

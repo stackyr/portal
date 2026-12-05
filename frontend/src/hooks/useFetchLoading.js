@@ -1,33 +1,35 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useData } from '../contexts/DataContext';
+import { useDivision } from '../contexts/DivisionContext';
 import { useTheme } from '../contexts/ThemeContext';
 
 /**
- * Triggers a responsive Liquid Glass fetching shimmer on explicit data refreshes (`fetchEpoch`),
- * while keeping synchronous route transitions instant with zero artificial UI hangs.
+ * Coordinates div-wise Liquid Glass shimmer skeletons across dashboards, cards, tables, and lists:
+ * 1) Always holds skeletons active while live backend data is still hydrating/fetching (never flashing empty/"no data").
+ * 2) Plays a lightweight GPU-accelerated shimmer sweep on mount, dependency/filter changes, division switches, and manual refreshes.
  */
-export function useFetchLoading(_deps = [], durationMs = 220, _includeDivision = true) {
-  const { fetchEpoch } = useData();
+export function useFetchLoading(deps = [], durationMs = 220, includeDivision = true) {
+  const { isFetching, hasHydrated, fetchEpoch } = useData();
+  const { division } = useDivision();
   const { prefs } = useTheme();
-  const prevEpochRef = useRef(fetchEpoch);
   const isNone = prefs.animationMode === 'none';
   const delay = isNone ? 0 : prefs.animationMode === 'reduced' ? Math.min(110, durationMs) : durationMs;
 
-  const [loading, setLoading] = useState(false);
+  const [shimmering, setShimmering] = useState(() => !isNone && delay > 0);
+  const divisionKey = includeDivision ? division : 'FIXED';
 
   useEffect(() => {
-    if (fetchEpoch === prevEpochRef.current) return undefined;
-    prevEpochRef.current = fetchEpoch;
     if (isNone || delay <= 0) {
-      setLoading(false);
+      setShimmering(false);
       return undefined;
     }
-    setLoading(true);
+    setShimmering(true);
     const timer = setTimeout(() => {
-      setLoading(false);
+      setShimmering(false);
     }, delay);
     return () => clearTimeout(timer);
-  }, [fetchEpoch, delay, isNone]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [delay, isNone, fetchEpoch, divisionKey, ...deps]);
 
-  return loading;
+  return Boolean(!hasHydrated || isFetching || shimmering);
 }
