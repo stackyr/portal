@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, TrendingUp } from 'lucide-react';
 import {
   Bar,
@@ -50,6 +50,12 @@ export default function AppRevenueStudioPage() {
     squadCostINR: 10000,
   });
 
+  useEffect(() => {
+    if (!form.appId && db.apps?.length > 0) {
+      setForm((prev) => ({ ...prev, appId: db.apps[0].id }));
+    }
+  }, [db.apps, form.appId]);
+
   const rows = useMemo(() => {
     return (db.appRevenues || [])
       .filter((r) => appFilter === 'ALL' || r.appId === appFilter)
@@ -93,9 +99,17 @@ export default function AppRevenueStudioPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    await runAction(service.saveAppRevenueRecord, user, form);
-    toast.success('Revenue Record Saved', `Logged ${form.month} ${form.year} financial sheet.`);
-    setModalOpen(false);
+    if (!form.appId) {
+      toast.error('Application Required', 'Register an application first before logging revenue.');
+      return;
+    }
+    try {
+      await runAction(service.saveAppRevenueRecord, user, form);
+      toast.success('Revenue Record Saved', `Logged ${form.month} ${form.year} financial sheet.`);
+      setModalOpen(false);
+    } catch (err) {
+      toast.error('Failed to Save Revenue', err?.message || 'Unable to log revenue record.');
+    }
   };
 
   const columns = [
@@ -103,13 +117,18 @@ export default function AppRevenueStudioPage() {
     { key: 'month', label: 'Period', render: (r) => `${r.month} ${r.year}` },
     { key: 'admobINR', label: 'AdMob', render: (r) => formatINR(r.admobINR) },
     { key: 'iapINR', label: 'Play IAP', render: (r) => formatINR(r.iapINR) },
+    { key: 'totalRevenue', label: 'Gross Revenue', sortable: true, render: (r) => formatINR(r.totalRevenue) },
     { key: 'platformFeesINR', label: 'Play Fees', render: (r) => `${formatINR(r.platformFeesINR)} (${r.platformFeeRatePercent}%)` },
     { key: 'totalExpenses', label: 'Total Expenses', render: (r) => formatINR(r.totalExpenses) },
     {
       key: 'netMarginINR',
       label: 'Net Margin',
       sortable: true,
-      render: (r) => <span className="font-bold text-emerald-400">{formatINR(r.netMarginINR)} ({r.marginPercent}%)</span>,
+      render: (r) => (
+        <span className={`font-bold ${r.netMarginINR >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+          {formatINR(r.netMarginINR)} ({r.marginPercent}%)
+        </span>
+      ),
     },
   ];
 

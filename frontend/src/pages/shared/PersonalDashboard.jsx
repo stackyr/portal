@@ -94,26 +94,72 @@ export default function PersonalDashboard() {
   }, [db.payrolls]);
 
   const financialSeries = useMemo(() => {
-    const months = ['August', 'September', 'October', 'November', 'December'];
-    return months.map((m, idx) => {
-      const appRev = (db.appRevenues || [])
-        .filter((r) => r.month === m)
-        .reduce((s, r) => s + calculateAppMargin(r).totalRevenue, 0);
-      const appExp = (db.appRevenues || [])
-        .filter((r) => r.month === m)
-        .reduce((s, r) => s + calculateAppMargin(r).totalExpenses, 0);
-      const webRev = division === 'APPS' ? 0 : 185000 + idx * 42000;
-      const webExp = division === 'APPS' ? 0 : 95000 + idx * 14000;
-      const totalRev = (division === 'WEB' ? 0 : appRev) + webRev;
-      const totalExp = (division === 'WEB' ? 0 : appExp) + webExp;
+    const MONTH_NAMES = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    const now = new Date();
+    const trailingMonths = Array.from({ length: 5 }, (_, idx) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - (4 - idx), 1);
       return {
-        month: m.slice(0, 3),
-        Revenue: totalRev,
-        Expenses: totalExp,
-        Margin: Math.max(0, totalRev - totalExp),
+        monthName: MONTH_NAMES[d.getMonth()],
+        monthIndex: d.getMonth(),
+        year: d.getFullYear(),
       };
     });
-  }, [db.appRevenues, division]);
+
+    return trailingMonths.map(({ monthName, monthIndex, year }) => {
+      const appRecords = (db.appRevenues || []).filter(
+        (r) => r.month === monthName && (!r.year || Number(r.year) === year)
+      );
+      const appRev = appRecords.reduce((s, r) => s + calculateAppMargin(r).totalRevenue, 0);
+      const appExp = appRecords.reduce((s, r) => s + calculateAppMargin(r).totalExpenses, 0);
+
+      const webRev =
+        division === 'APPS'
+          ? 0
+          : (db.quotations || [])
+              .filter((q) => {
+                if (q.status !== 'APPROVED') return false;
+                const ref = new Date(q.approvedAt || q.createdAt);
+                return (
+                  !Number.isNaN(ref.getTime()) &&
+                  ref.getMonth() === monthIndex &&
+                  ref.getFullYear() === year
+                );
+              })
+              .reduce((s, q) => s + (Number(q.totalINR) || 0), 0);
+
+      const payrollExp = (db.payrolls || [])
+        .filter(
+          (p) =>
+            p.status === 'PAID' &&
+            p.month === monthName &&
+            Number(p.year) === year &&
+            (division === 'ALL' || p.division === division || p.division === 'ALL')
+        )
+        .reduce((s, p) => s + (Number(p.netPayable) || 0), 0);
+
+      const totalRev = (division === 'WEB' ? 0 : appRev) + webRev;
+      const totalExp = (division === 'WEB' ? 0 : appExp) + payrollExp;
+      return {
+        month: monthName.slice(0, 3),
+        Revenue: totalRev,
+        Expenses: totalExp,
+        Margin: totalRev - totalExp,
+      };
+    });
+  }, [db.appRevenues, db.quotations, db.payrolls, division]);
 
   const divisionComparisonSeries = useMemo(
     () =>
@@ -132,6 +178,12 @@ export default function PersonalDashboard() {
     const pendingLeaves = (db.leaves || []).filter((l) => l.status === 'PENDING').length;
 
     if (user?.role === ROLES.FOUNDER) {
+      const latestRev = financialSeries[financialSeries.length - 1]?.Revenue || 0;
+      const prevRev = financialSeries[financialSeries.length - 2]?.Revenue || 0;
+      const revTrend =
+        prevRev > 0
+          ? `${latestRev >= prevRev ? '+' : ''}${(((latestRev - prevRev) / prevRev) * 100).toFixed(1)}%`
+          : undefined;
       return [
         { label: 'Total Employees', value: db.users.length, sub: `${activeEmployees} active`, icon: Users, to: '/employees' },
         {
@@ -142,11 +194,12 @@ export default function PersonalDashboard() {
           to: division === 'APPS' ? '/apps/studio' : '/workspaces',
         },
         {
-          label: 'Monthly Revenue (Est.)',
-          value: formatINR(financialSeries[financialSeries.length - 1]?.Revenue || 0, { compact: true }),
-          trend: '+14.2%',
+          label: 'Monthly Revenue',
+          value: formatINR(latestRev, { compact: true }),
+          sub: latestRev > 0 ? 'Approved quotes & apps' : 'No revenue logged',
+          ...(revTrend ? { trend: revTrend } : {}),
           icon: TrendingUp,
-          to: '/apps/revenue',
+          to: division === 'WEB' ? '/web/quotations' : '/apps/revenue',
         },
         {
           label: 'Pending Approvals',
