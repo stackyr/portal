@@ -365,13 +365,6 @@ export default function EmailNotificationHub() {
     },
   ];
 
-  const priorityAccent =
-    compose.priority === 'CRITICAL'
-      ? 'border-rose-400/50 text-rose-300 bg-rose-500/10'
-      : compose.priority === 'HIGH'
-      ? 'border-amber-400/50 text-amber-300 bg-amber-500/10'
-      : 'border-cyan-400/50 text-cyan-300 bg-cyan-500/10';
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -398,8 +391,8 @@ export default function EmailNotificationHub() {
       />
 
       {activeTab === 'COMPOSE' && (
-        <div className="grid lg:grid-cols-12 gap-6 items-start">
-          <LiquidGlassCard className="lg:col-span-7 space-y-4" loading={isFetching} skeletonLines={8}>
+        <div className="grid lg:grid-cols-12 gap-6 items-start min-w-0">
+          <LiquidGlassCard className="lg:col-span-7 min-w-0 w-full max-w-full space-y-4" loading={isFetching} skeletonLines={8}>
             <form onSubmit={handleSendEmail} className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-primary)]">
                 <div>
@@ -601,13 +594,13 @@ export default function EmailNotificationHub() {
           </LiquidGlassCard>
 
           {/* Live Branded Email Preview */}
-          <LiquidGlassCard className="lg:col-span-5 space-y-3" loading={isFetching} skeletonLines={7}>
-            <div className="flex items-center justify-between">
+          <LiquidGlassCard className="lg:col-span-5 min-w-0 w-full max-w-full overflow-hidden space-y-3" loading={isFetching} skeletonLines={7}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-[var(--text-primary)]">Live HTML Email Preview</h3>
               <Badge tone="cyan">Modern Clean Card</Badge>
             </div>
-            <div className="p-4 rounded-2xl bg-slate-100 border border-[var(--border-primary)]">
-              <div className="rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm text-slate-900">
+            <div className="w-full max-w-full p-3 sm:p-4 rounded-2xl bg-slate-100 border border-[var(--border-primary)] overflow-hidden box-border">
+              <div className="w-full max-w-full rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm text-slate-900">
                 <div
                   className={`h-1 w-full ${
                     compose.priority === 'CRITICAL'
@@ -617,8 +610,8 @@ export default function EmailNotificationHub() {
                       : 'bg-gradient-to-r from-cyan-500 to-indigo-600'
                   }`}
                 />
-                <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">
                       {(db.companySettings?.brandShortName || 'S').charAt(0).toUpperCase()}
                     </span>
@@ -627,7 +620,7 @@ export default function EmailNotificationHub() {
                     </span>
                   </div>
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0 max-w-full truncate ${
                       compose.priority === 'CRITICAL'
                         ? 'bg-rose-50 text-rose-700 border-rose-200'
                         : compose.priority === 'HIGH'
@@ -639,36 +632,36 @@ export default function EmailNotificationHub() {
                   </span>
                 </div>
 
-                <div className="p-5 space-y-3.5">
-                  <div className="text-[11px] text-slate-500">
+                <div className="p-4 sm:p-5 space-y-3.5 min-w-0">
+                  <div className="text-[11px] text-slate-500 break-words [overflow-wrap:anywhere]">
                     Subject: <strong className="text-slate-700">{compose.subject || '(No subject yet)'}</strong>
                   </div>
-                  <h4 className="text-base font-bold text-slate-900 leading-snug tracking-tight">
+                  <h4 className="text-base font-bold text-slate-900 leading-snug tracking-tight break-words [overflow-wrap:anywhere]">
                     {compose.headline || compose.subject || 'Official STACKYR Communication'}
                   </h4>
-                  <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                  <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere]">
                     {compose.bodyText || 'Your clean formatted message preview updates live here as you type.'}
                   </p>
-                  <div className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-[11px] space-y-1">
-                    <div className="flex justify-between text-slate-500">
-                      <span>Dispatched By</span>
-                      <span className="font-semibold text-slate-800">{user?.name} ({user?.role})</span>
+                  <div className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-[11px] space-y-1.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-500 shrink-0">Dispatched By</span>
+                      <span className="font-semibold text-slate-800 text-right break-words min-w-0 [overflow-wrap:anywhere]">{user?.name} ({user?.role})</span>
                     </div>
-                    <div className="flex justify-between text-slate-500">
-                      <span>Audience</span>
-                      <span className="font-semibold text-slate-800">{previewRecipientCount} Recipient(s)</span>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-slate-500 shrink-0">Audience</span>
+                      <span className="font-semibold text-slate-800 text-right break-words min-w-0">{previewRecipientCount} Recipient(s)</span>
                     </div>
                   </div>
                   {compose.ctaLabel && (
                     <div className="pt-1">
-                      <span className="inline-block px-4 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-white">
+                      <span className="inline-block max-w-full truncate px-4 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-white">
                         {compose.ctaLabel} →
                       </span>
                     </div>
                   )}
                 </div>
 
-                <div className="px-5 py-3 bg-slate-50 border-t border-slate-100 text-[10px] text-slate-500">
+                <div className="px-4 sm:px-5 py-3 bg-slate-50 border-t border-slate-100 text-[10px] text-slate-500 break-words">
                   STACKYR Master OS • Verified Corporate Communication
                 </div>
               </div>
@@ -690,8 +683,8 @@ export default function EmailNotificationHub() {
       )}
 
       {activeTab === 'CONFIG' && canConfig && (
-        <div className="grid lg:grid-cols-12 gap-6 items-start">
-          <LiquidGlassCard className="lg:col-span-7 space-y-5" loading={isFetching} skeletonLines={8}>
+        <div className="grid lg:grid-cols-12 gap-6 items-start min-w-0">
+          <LiquidGlassCard className="lg:col-span-7 min-w-0 w-full space-y-5" loading={isFetching} skeletonLines={8}>
             <form onSubmit={handleSaveConfig} className="space-y-5">
               <div className="flex items-center justify-between pb-3 border-b border-[var(--border-primary)]">
                 <div>

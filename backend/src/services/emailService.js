@@ -281,20 +281,20 @@ export function renderProfessionalEmail({
     .filter(Boolean)
     .map(
       (p) =>
-        `<p style="margin:0 0 14px 0;color:#334155;font-size:15px;line-height:1.68;">${escapeHtml(p).replace(/\n/g, '<br/>')}</p>`
+        `<p style="margin:0 0 14px 0;color:#334155;font-size:15px;line-height:1.68;overflow-wrap:anywhere;word-wrap:break-word;word-break:break-word;">${escapeHtml(p).replace(/\n/g, '<br/>')}</p>`
     )
     .join('');
 
   const validHighlights = Array.isArray(highlights) ? highlights.filter((h) => h && h.label) : [];
   const safeHighlights =
     validHighlights.length > 0
-      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;">
+      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;width:100%;table-layout:fixed;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;border-collapse:separate;border-spacing:0;overflow:hidden;">
           ${validHighlights
             .map((h, idx) => {
               const borderStyle = idx < validHighlights.length - 1 ? 'border-bottom:1px solid #E2E8F0;' : '';
               return `<tr>
-                <td style="padding:11px 16px;${borderStyle}color:#64748B;font-size:12px;font-weight:600;width:36%;">${escapeHtml(h.label)}</td>
-                <td style="padding:11px 16px;${borderStyle}color:#0F172A;font-size:13px;font-weight:600;">${escapeHtml(h.value)}</td>
+                <td valign="top" style="padding:11px 14px;${borderStyle}color:#64748B;font-size:12px;font-weight:600;width:36%;overflow-wrap:anywhere;word-break:break-word;">${escapeHtml(h.label)}</td>
+                <td valign="top" style="padding:11px 14px;${borderStyle}color:#0F172A;font-size:13px;font-weight:600;overflow-wrap:anywhere;word-break:break-word;">${escapeHtml(h.value)}</td>
               </tr>`;
             })
             .join('')}
@@ -302,9 +302,9 @@ export function renderProfessionalEmail({
       : '';
 
   const otpBlock = otpCode
-    ? `<div style="margin:24px 0;padding:22px 20px;text-align:center;background:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:14px;">
+    ? `<div style="margin:24px 0;padding:20px 16px;text-align:center;background:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:14px;box-sizing:border-box;">
         <div style="font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#64748B;margin-bottom:8px;font-weight:700;">Verification Code</div>
-        <div style="font-family:Consolas,'SFMono-Regular','Courier New',monospace;font-size:34px;letter-spacing:8px;font-weight:800;color:#0F172A;">${escapeHtml(otpCode)}</div>
+        <div style="font-family:Consolas,'SFMono-Regular','Courier New',monospace;font-size:32px;letter-spacing:6px;font-weight:800;color:#0F172A;">${escapeHtml(otpCode)}</div>
         <div style="font-size:12px;color:#64748B;margin-top:8px;">Valid for 10 minutes. Never share this code with anyone.</div>
       </div>`
     : '';
@@ -312,8 +312,8 @@ export function renderProfessionalEmail({
   const safeCta = sanitizeCtaUrl(ctaUrl);
   const ctaBlock =
     ctaLabel && safeCta
-      ? `<div style="margin:26px 0 6px 0;">
-          <a href="${escapeHtml(safeCta)}" style="display:inline-block;padding:12px 24px;border-radius:10px;background:#0F172A;color:#FFFFFF;font-weight:600;font-size:14px;text-decoration:none;letter-spacing:0.2px;">
+      ? `<div style="margin:24px 0 4px 0;">
+          <a href="${escapeHtml(safeCta)}" style="display:inline-block;padding:12px 22px;border-radius:10px;background:#0F172A;color:#FFFFFF;font-weight:600;font-size:14px;text-decoration:none;letter-spacing:0.2px;max-width:100%;box-sizing:border-box;">
             ${escapeHtml(ctaLabel)} &rarr;
           </a>
         </div>`
@@ -322,41 +322,47 @@ export function renderProfessionalEmail({
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
-<body style="margin:0;padding:32px 16px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#0F172A;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;margin:0 auto;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;overflow:hidden;box-shadow:0 6px 24px rgba(15,23,42,0.06);">
+<body style="margin:0;padding:0;width:100%;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#0F172A;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F1F5F9" style="width:100%;background:#F1F5F9;margin:0;padding:0;">
     <tr>
-      <td style="height:4px;background:${topStrip};font-size:0;line-height:0;">&nbsp;</td>
-    </tr>
-    <tr>
-      <td style="padding:22px 28px 18px 28px;border-bottom:1px solid #F1F5F9;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;table-layout:fixed;margin:0 auto;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;overflow:hidden;box-shadow:0 6px 24px rgba(15,23,42,0.06);">
           <tr>
-            <td valign="middle">
-              <span style="display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:8px;background:linear-gradient(135deg,#06B6D4,#4F46E5);color:#FFFFFF;font-weight:800;font-size:13px;vertical-align:middle;margin-right:10px;">${monogram}</span>
-              <span style="display:inline-block;font-weight:700;font-size:15px;letter-spacing:-0.2px;color:#0F172A;vertical-align:middle;">${safeCompany}</span>
+            <td style="height:4px;background:${topStrip};font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td style="padding:20px 24px 16px 24px;border-bottom:1px solid #F1F5F9;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;">
+                <tr>
+                  <td valign="middle" style="overflow-wrap:anywhere;word-break:break-word;padding-right:10px;">
+                    <span style="display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:8px;background:linear-gradient(135deg,#06B6D4,#4F46E5);color:#FFFFFF;font-weight:800;font-size:13px;vertical-align:middle;margin-right:8px;">${monogram}</span>
+                    <span style="display:inline-block;font-weight:700;font-size:15px;letter-spacing:-0.2px;color:#0F172A;vertical-align:middle;">${safeCompany}</span>
+                  </td>
+                  <td align="right" valign="middle" style="white-space:nowrap;">
+                    <span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:0.7px;text-transform:uppercase;color:${accentColor};border:1px solid ${badgeBorder};background:${badgeBg};">
+                      ${safeBadge}
+                    </span>
+                  </td>
+                </tr>
+              </table>
             </td>
-            <td align="right" valign="middle">
-              <span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:${accentColor};border:1px solid ${badgeBorder};background:${badgeBg};">
-                ${safeBadge}
-              </span>
+          </tr>
+          <tr>
+            <td style="padding:24px;">
+              <h1 style="margin:0 0 14px 0;font-size:20px;line-height:1.35;font-weight:700;letter-spacing:-0.3px;color:#0F172A;overflow-wrap:anywhere;word-break:break-word;">${safeHeadline}</h1>
+              ${safeParagraphs}
+              ${otpBlock}
+              ${safeHighlights}
+              ${ctaBlock}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px 24px;background:#F8FAFC;border-top:1px solid #F1F5F9;font-size:11px;line-height:1.6;color:#64748B;overflow-wrap:anywhere;word-break:break-word;">
+              <div>${escapeHtml(footerNote)}</div>
+              <div style="margin-top:3px;color:#94A3B8;">STACKYR Master OS • Verified Corporate Communication</div>
             </td>
           </tr>
         </table>
-      </td>
-    </tr>
-    <tr>
-      <td style="padding:28px 28px 24px 28px;">
-        <h1 style="margin:0 0 14px 0;font-size:21px;line-height:1.35;font-weight:700;letter-spacing:-0.3px;color:#0F172A;">${safeHeadline}</h1>
-        ${safeParagraphs}
-        ${otpBlock}
-        ${safeHighlights}
-        ${ctaBlock}
-      </td>
-    </tr>
-    <tr>
-      <td style="padding:18px 28px;background:#F8FAFC;border-top:1px solid #F1F5F9;font-size:11px;line-height:1.6;color:#64748B;">
-        <div>${escapeHtml(footerNote)}</div>
-        <div style="margin-top:3px;color:#94A3B8;">STACKYR Master OS • Verified Corporate Communication</div>
       </td>
     </tr>
   </table>
