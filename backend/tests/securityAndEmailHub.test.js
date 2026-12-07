@@ -486,5 +486,17 @@ describe('Security Hardening, Email Notification Hub & Password OTP + 2FA Suite'
       });
     expect(founderDefaultThemeOk.status).toBe(200);
     expect(founderDefaultThemeOk.body.data.themeId).toBe('aurora-night');
+
+    // 8. Email HTML template embeds uploaded Cloudinary companyLogo cleanly
+    await founder.put('/api/v1/company/settings').send({
+      companyLogo: 'https://res.cloudinary.com/demo/image/upload/v123/stackyr/branding/logo.png',
+    });
+    clearTestEmailOutbox();
+    const logoMailRes = await founder.post('/api/v1/emails/test').send({});
+    expect(logoMailRes.status).toBe(200);
+    const logoMail = getTestEmailOutbox()[0];
+    expect(logoMail?.html).toContain(
+      'https://res.cloudinary.com/demo/image/upload/c_pad,w_128,h_128,b_transparent,f_png,q_auto/v123/stackyr/branding/logo.png'
+    );
   });
 });

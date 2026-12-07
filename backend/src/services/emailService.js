@@ -115,6 +115,8 @@ export async function getEffectiveEmailConfig() {
 
   const dbEmail = settingsDoc?.emailSettings || {};
   const companyName = settingsDoc?.companyName || 'STACKYR Technologies Pvt. Ltd.';
+  const companyLogo = settingsDoc?.companyLogo || '';
+  const brandShortName = settingsDoc?.brandShortName || 'STACKYR';
   const dbPass = dbEmail.smtpPassEncrypted ? decryptSettingSecret(dbEmail.smtpPassEncrypted) : '';
 
   const hasDbCredentials = Boolean(dbEmail.smtpUser && dbPass);
@@ -184,8 +186,30 @@ export async function getEffectiveEmailConfig() {
       'noreply@stackyr.io',
     portalUrl,
     companyName,
+    companyLogo,
+    brandShortName,
     portalAlerts: { ...defaultAlerts, ...(dbEmail.portalAlerts || {}) },
   };
+}
+
+function resolveEmailLogoUrl(rawLogo = '', portalUrl = '') {
+  const clean = String(rawLogo || '').trim();
+  if (!clean) return '';
+  if (/^https:\/\/res\.cloudinary\.com\//i.test(clean)) {
+    const marker = '/image/upload/';
+    const idx = clean.indexOf(marker);
+    if (idx !== -1) {
+      return `${clean.slice(0, idx + marker.length)}c_pad,w_128,h_128,b_transparent,f_png,q_auto/${clean.slice(idx + marker.length)}`;
+    }
+    return clean;
+  }
+  if (/^https?:\/\//i.test(clean)) {
+    return clean;
+  }
+  if (clean.startsWith('/api/v1/storage/') && /^https?:\/\//i.test(String(portalUrl || ''))) {
+    return `${String(portalUrl).replace(/\/+$/, '')}/api/v1/company/app-icon/192`;
+  }
+  return '';
 }
 
 async function createNodemailerTransport(cfg) {
@@ -249,6 +273,7 @@ async function createNodemailerTransport(cfg) {
 
 export function renderProfessionalEmail({
   companyName = 'STACKYR Technologies Pvt. Ltd.',
+  companyLogo = '',
   badgeText = 'NOTIFICATION',
   priority = 'NORMAL',
   headline,
@@ -273,7 +298,13 @@ export function renderProfessionalEmail({
       : 'linear-gradient(90deg,#06B6D4,#4F46E5)';
 
   const safeCompany = escapeHtml(companyName);
+  const safeLogoUrl = /^https?:\/\//i.test(String(companyLogo || '').trim())
+    ? escapeHtml(String(companyLogo).trim())
+    : '';
   const monogram = escapeHtml((companyName || 'S').trim().charAt(0).toUpperCase());
+  const logoMarkup = safeLogoUrl
+    ? `<img src="${safeLogoUrl}" alt="${safeCompany}" width="28" height="28" style="display:inline-block;width:28px;height:28px;border-radius:8px;object-fit:cover;vertical-align:middle;margin-right:8px;border:1px solid #E2E8F0;background:#0F172A;" />`
+    : `<span style="display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:8px;background:linear-gradient(135deg,#06B6D4,#4F46E5);color:#FFFFFF;font-weight:800;font-size:13px;vertical-align:middle;margin-right:8px;">${monogram}</span>`;
   const safeBadge = escapeHtml(badgeText || 'NOTIFICATION');
   const safeHeadline = escapeHtml(headline || 'STACKYR Notification');
   const safeParagraphs = String(bodyText || '')
@@ -336,7 +367,7 @@ export function renderProfessionalEmail({
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;">
                 <tr>
                   <td valign="middle" style="overflow-wrap:anywhere;word-break:break-word;padding-right:10px;">
-                    <span style="display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:8px;background:linear-gradient(135deg,#06B6D4,#4F46E5);color:#FFFFFF;font-weight:800;font-size:13px;vertical-align:middle;margin-right:8px;">${monogram}</span>
+                    ${logoMarkup}
                     <span style="display:inline-block;font-weight:700;font-size:15px;letter-spacing:-0.2px;color:#0F172A;vertical-align:middle;">${safeCompany}</span>
                   </td>
                   <td align="right" valign="middle" style="white-space:nowrap;">
@@ -435,8 +466,10 @@ export async function sendPortalEmail({
   }
 
   const resolvedCtaUrl = ctaUrl || (ctaPath ? `${cfg.portalUrl.replace(/\/+$/, '')}${ctaPath}` : '');
+  const resolvedLogoUrl = resolveEmailLogoUrl(cfg.companyLogo, cfg.portalUrl);
   const { html, text } = renderProfessionalEmail({
     companyName: cfg.companyName,
+    companyLogo: resolvedLogoUrl,
     badgeText,
     priority,
     headline: headline || subject,

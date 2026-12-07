@@ -612,9 +612,17 @@ export default function EmailNotificationHub() {
                 />
                 <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">
-                      {(db.companySettings?.brandShortName || 'S').charAt(0).toUpperCase()}
-                    </span>
+                    {db.companySettings?.companyLogo ? (
+                      <img
+                        src={db.companySettings.companyLogo}
+                        alt={db.companySettings?.companyName || 'Company Logo'}
+                        className="w-7 h-7 rounded-lg object-cover shrink-0 border border-slate-200 bg-slate-900"
+                      />
+                    ) : (
+                      <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">
+                        {(db.companySettings?.brandShortName || 'S').charAt(0).toUpperCase()}
+                      </span>
+                    )}
                     <span className="font-bold text-xs sm:text-sm tracking-tight text-slate-900 truncate">
                       {db.companySettings?.companyName || 'STACKYR Technologies Pvt. Ltd.'}
                     </span>
