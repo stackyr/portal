@@ -1,3 +1,4 @@
+import { sanitizeLeanDoc } from '../models/plugins/toJsonPlugin.js';
 import {
   App,
   AppBonus,
@@ -53,34 +54,34 @@ export const getBootstrapState = asyncHandler(async (req, res) => {
     notificationDocs,
     auditDocs,
   ] = await Promise.all([
-    CompanySettings.findById('global'),
-    User.find().sort({ employeeId: 1 }),
-    Workspace.find().sort({ createdAt: -1 }),
-    Task.find().sort({ createdAt: -1 }),
-    Payroll.find().sort({ year: -1, createdAt: -1 }),
-    Attendance.find().sort({ date: -1 }),
-    LeaveRequest.find().sort({ createdAt: -1 }),
-    LibraryItem.find().sort({ createdAt: -1 }),
-    ClientIntake.find().sort({ createdAt: -1 }),
-    Quotation.find().sort({ createdAt: -1 }),
-    Document.find().sort({ createdAt: -1 }),
-    App.find().sort({ createdAt: -1 }),
-    ClosedTestingTracker.find(),
-    AppRevenue.find().sort({ year: -1, createdAt: -1 }),
-    AppBonus.find().sort({ year: -1, createdAt: -1 }),
+    CompanySettings.findById('global').lean(),
+    User.find().sort({ employeeId: 1 }).lean(),
+    Workspace.find().sort({ createdAt: -1 }).lean(),
+    Task.find().sort({ createdAt: -1 }).lean(),
+    Payroll.find().sort({ year: -1, createdAt: -1 }).lean(),
+    Attendance.find().sort({ date: -1 }).lean(),
+    LeaveRequest.find().sort({ createdAt: -1 }).lean(),
+    LibraryItem.find().sort({ createdAt: -1 }).lean(),
+    ClientIntake.find().sort({ createdAt: -1 }).lean(),
+    Quotation.find().sort({ createdAt: -1 }).lean(),
+    Document.find().sort({ createdAt: -1 }).lean(),
+    App.find().sort({ createdAt: -1 }).lean(),
+    ClosedTestingTracker.find().lean(),
+    AppRevenue.find().sort({ year: -1, createdAt: -1 }).lean(),
+    AppBonus.find().sort({ year: -1, createdAt: -1 }).lean(),
     hasPermission(viewer, PERMISSIONS.VAULT_UNLOCK)
-      ? VaultCredential.find().sort({ createdAt: -1 })
+      ? VaultCredential.find().sort({ createdAt: -1 }).lean()
       : Promise.resolve([]),
-    Notification.find().sort({ createdAt: -1 }),
+    Notification.find().sort({ createdAt: -1 }).lean(),
     hasPermission(viewer, PERMISSIONS.AUDIT_READ)
-      ? AuditLog.find().sort({ timestamp: -1 }).limit(150)
+      ? AuditLog.find().sort({ timestamp: -1 }).limit(150).lean()
       : Promise.resolve([]),
   ]);
 
-  const allWorkspaces = workspaceDocs.map((w) => w.toJSON());
+  const allWorkspaces = workspaceDocs.map(sanitizeLeanDoc);
 
   const users = userDocs
-    .map((u) => u.toJSON())
+    .map(sanitizeLeanDoc)
     .filter((u) => canViewEmployeeProfile(viewer, u, allWorkspaces))
     .map((u) => (canViewEmployeeSalary(viewer, u) ? u : { ...u, baseSalary: null }));
 
@@ -94,11 +95,11 @@ export const getBootstrapState = asyncHandler(async (req, res) => {
 
   const visibleWsIds = new Set(workspaces.map((w) => w.id));
   const tasks = taskDocs
-    .map((t) => t.toJSON())
+    .map(sanitizeLeanDoc)
     .filter((t) => visibleWsIds.has(t.workspaceId) || viewer.role === ROLES.FOUNDER);
 
   const payrolls = payrollDocs
-    .map((p) => p.toJSON())
+    .map(sanitizeLeanDoc)
     .filter((p) => {
       if (viewer.role === ROLES.STAFF || viewer.role === ROLES.ADMIN) {
         return p.staffId === viewer.id;
@@ -110,15 +111,15 @@ export const getBootstrapState = asyncHandler(async (req, res) => {
     });
 
   const attendance = attendanceDocs
-    .map((a) => a.toJSON())
+    .map(sanitizeLeanDoc)
     .filter((a) => hasPermission(viewer, PERMISSIONS.ATTENDANCE_MANAGE) || a.userId === viewer.id);
 
   const leaves = leaveDocs
-    .map((l) => l.toJSON())
+    .map(sanitizeLeanDoc)
     .filter((l) => hasPermission(viewer, PERMISSIONS.LEAVE_APPROVE) || l.userId === viewer.id);
 
   const libraryItems = libraryDocs
-    .map((i) => i.toJSON())
+    .map(sanitizeLeanDoc)
     .filter((item) => {
       if (!canAccessDivision(viewer, item.division)) return false;
       if (!item.isPublished) {
@@ -134,27 +135,27 @@ export const getBootstrapState = asyncHandler(async (req, res) => {
   const canWeb = canAccessDivision(viewer, 'WEB');
   const canApps = canAccessDivision(viewer, 'APPS');
 
-  const clientIntakes = canWeb ? intakeDocs.map((d) => d.toJSON()) : [];
-  const quotations = canWeb ? quotationDocs.map((d) => d.toJSON()) : [];
-  const documents = canWeb ? documentDocs.map((d) => d.toJSON()) : [];
+  const clientIntakes = canWeb ? intakeDocs.map(sanitizeLeanDoc) : [];
+  const quotations = canWeb ? quotationDocs.map(sanitizeLeanDoc) : [];
+  const documents = canWeb ? documentDocs.map(sanitizeLeanDoc) : [];
 
-  const apps = canApps ? appDocs.map((d) => d.toJSON()) : [];
-  const closedTesting = canApps ? testingDocs.map((d) => d.toJSON()) : [];
+  const apps = canApps ? appDocs.map(sanitizeLeanDoc) : [];
+  const closedTesting = canApps ? testingDocs.map(sanitizeLeanDoc) : [];
   const appRevenues =
     canApps && (hasPermission(viewer, PERMISSIONS.REVENUE_READ) || viewer.role === ROLES.STAFF)
-      ? revenueDocs.map((d) => d.toJSON())
+      ? revenueDocs.map(sanitizeLeanDoc)
       : [];
-  const appBonuses = canApps ? bonusDocs.map((d) => d.toJSON()) : [];
+  const appBonuses = canApps ? bonusDocs.map(sanitizeLeanDoc) : [];
 
-  const vaultCredentials = vaultDocs.map((v) => v.toJSON());
+  const vaultCredentials = vaultDocs.map(sanitizeLeanDoc);
   const notifications = notificationDocs
-    .map((n) => n.toJSON())
+    .map(sanitizeLeanDoc)
     .filter((n) => isNotificationForUser(n, viewer, activeDivision));
-  const auditLogs = auditDocs.map((a) => a.toJSON());
+  const auditLogs = auditDocs.map(sanitizeLeanDoc);
 
   return res.json({
     data: {
-      companySettings: companySettingsDoc ? companySettingsDoc.toJSON() : null,
+      companySettings: companySettingsDoc ? sanitizeLeanDoc(companySettingsDoc) : null,
       users,
       workspaces,
       tasks,

@@ -4,7 +4,7 @@ import { uploadObject } from '../config/storage.js';
 import { ApiError } from '../middleware/errorHandler.js';
 import { Attendance, User, Workspace } from '../models/index.js';
 import { appendAudit } from '../services/auditService.js';
-import { sendPortalEmail } from '../services/emailService.js';
+import { sendPortalEmailInBackground } from '../services/emailService.js';
 import { pushNotification } from '../services/notificationService.js';
 import {
   canViewEmployeeProfile,
@@ -243,7 +243,7 @@ export const updateEmployee = asyncHandler(async (req, res) => {
       emailPriority: 'HIGH',
       sendEmail: false,
     });
-    await sendPortalEmail({
+    await sendPortalEmailInBackground({
       to: [prevEmail, safe.email],
       subject: '[STACKYR Security] Login Email Address Updated',
       headline: 'Your Account Login Email Was Updated',

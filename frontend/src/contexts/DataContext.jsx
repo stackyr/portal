@@ -152,7 +152,11 @@ export function DataProvider({ children }) {
     async (fn, ...args) => {
       const result = await fn(...args);
       if (!USE_MOCK_API) {
-        await hydrateLiveData(false);
+        try {
+          await hydrateLiveData(false);
+        } catch (syncErr) {
+          console.warn('Post-action workspace sync warning:', syncErr);
+        }
       } else {
         setDb(loadDb());
       }

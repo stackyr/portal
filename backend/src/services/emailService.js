@@ -1,3 +1,4 @@
+import { waitUntil } from '@vercel/functions';
 import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
 import { CompanySettings, EmailLog } from '../models/index.js';
@@ -548,6 +549,21 @@ export async function sendPortalEmail({
     }
     return log.toJSON();
   }
+}
+
+export function sendPortalEmailInBackground(payload) {
+  if (env.isTest) {
+    return sendPortalEmail(payload);
+  }
+  const task = sendPortalEmail(payload).catch(() => null);
+  if (env.isVercel) {
+    try {
+      waitUntil(task);
+    } catch {
+      // Fallback already guarded with catch
+    }
+  }
+  return Promise.resolve(null);
 }
 
 export async function verifySmtpConnection() {

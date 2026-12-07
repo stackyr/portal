@@ -9,7 +9,7 @@ import {
 import { ApiError } from '../middleware/errorHandler.js';
 import { CompanySettings, User } from '../models/index.js';
 import { appendAudit } from '../services/auditService.js';
-import { sendPortalEmail } from '../services/emailService.js';
+import { sendPortalEmail, sendPortalEmailInBackground } from '../services/emailService.js';
 import { pushNotification } from '../services/notificationService.js';
 import {
   encryptTotpSecret,
@@ -191,7 +191,7 @@ export const setup2FA = asyncHandler(async (req, res) => {
     req,
   });
 
-  await sendPortalEmail({
+  await sendPortalEmailInBackground({
     to: [req.user.email],
     subject: '[STACKYR Security] TOTP Two-Factor Authentication Enabled',
     headline: 'Two-Factor Authentication Activated',

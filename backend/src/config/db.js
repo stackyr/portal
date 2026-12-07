@@ -37,8 +37,12 @@ export async function connectDatabase(overrideUri = null) {
 
       mongoose.set('strictQuery', true);
       await mongoose.connect(targetUri, {
-        autoIndex: true,
-        serverSelectionTimeoutMS: 8000,
+        autoIndex: !(env.isProd || env.isVercel),
+        maxPoolSize: 10,
+        minPoolSize: 1,
+        serverSelectionTimeoutMS: 5000,
+        connectTimeoutMS: 5000,
+        socketTimeoutMS: 20000,
         ...(!shouldUseMemory && !hasExplicitDbName ? { dbName: 'stackyr_os' } : {}),
       });
 
