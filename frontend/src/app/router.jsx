@@ -69,7 +69,8 @@ export default function AppRouter() {
     <Routes>
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/create-password" element={<ForgotPasswordPage mode="create" />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage mode="reset" />} />
           <Route path="/2fa" element={<TwoFactorPage />} />
         </Route>
 

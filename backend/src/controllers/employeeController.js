@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { env } from '../config/env.js';
 import { uploadObject } from '../config/storage.js';
@@ -74,8 +75,12 @@ export const createEmployee = asyncHandler(async (req, res) => {
   const totalUsers = await User.countDocuments();
   const nextNum = String(totalUsers + 1).padStart(4, '0');
   const role = payload.role || ROLES.STAFF;
+  const hasExplicitPassword = Boolean(payload.password && String(payload.password).trim());
+  const rawInitialSecret = hasExplicitPassword
+    ? String(payload.password)
+    : crypto.randomBytes(32).toString('hex');
 
-  const passwordHash = await bcrypt.hash(payload.password || 'password123', env.isTest ? 4 : 10);
+  const passwordHash = await bcrypt.hash(rawInitialSecret, env.isTest ? 4 : 10);
 
   const created = await User.create({
     _id: uid('usr'),
@@ -83,13 +88,14 @@ export const createEmployee = asyncHandler(async (req, res) => {
     name: payload.name.trim(),
     email: normalizedEmail,
     passwordHash,
+    needsPasswordSetup: !hasExplicitPassword,
     role,
     division: payload.division || 'WEB',
     assignedDivisions: payload.assignedDivisions || [payload.division || 'WEB'],
     designation: payload.designation || 'Developer',
     baseSalary: Number(payload.baseSalary) || 60000,
     status: payload.status || 'ACTIVE',
-    twoFactorEnabled: role === ROLES.FOUNDER || role === ROLES.PAYOUT,
+    twoFactorEnabled: false,
     joinedAt: payload.joinedAt || new Date().toISOString().slice(0, 10),
     phone: payload.phone || '+91 98200 00000',
     avatarColor: payload.avatarColor || '#22D3EE',
@@ -117,6 +123,29 @@ export const createEmployee = asyncHandler(async (req, res) => {
     metadata: `Onboarded ${safe.name} (${safe.employeeId}) as ${safe.role}`,
     req,
   });
+
+  if (!hasExplicitPassword) {
+    await sendPortalEmailInBackground({
+      to: [safe.email],
+      subject: '[STACKYR Onboarding] Your Workspace Account Is Ready — Create Password',
+      headline: 'Welcome to STACKYR OS',
+      badgeText: 'ONBOARDING',
+      templateKey: 'SYSTEM_NOTIFICATION',
+      category: 'SECURITY',
+      priority: 'HIGH',
+      bodyText: `Hi ${safe.name}, your STACKYR OS account (${safe.employeeId}) has been created by ${req.user.name}. Open the Create Password link on the login page with ${safe.email} to verify via email OTP and set your password.`,
+      highlights: [
+        { label: 'Employee ID', value: safe.employeeId },
+        { label: 'Role & Division', value: `${safe.role} • ${safe.division}` },
+        { label: 'Login Email', value: safe.email },
+      ],
+      ctaLabel: 'Create Your Password',
+      ctaPath: `/create-password?email=${encodeURIComponent(safe.email)}`,
+      sentByUser: req.user,
+      metadataSummary: `Onboarding password setup invite for ${safe.id}`,
+      forceSend: true,
+    });
+  }
 
   return res.status(201).json({
     data: formatSafeEmployee(req.user, safe),

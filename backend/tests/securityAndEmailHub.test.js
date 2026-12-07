@@ -498,5 +498,56 @@ describe('Security Hardening, Email Notification Hub & Password OTP + 2FA Suite'
     expect(logoMail?.html).toContain(
       'https://res.cloudinary.com/demo/image/upload/c_pad,w_128,h_128,b_transparent,f_png,q_auto/v123/stackyr/branding/logo.png'
     );
+
+    // 9. Newly onboarded employee without password sets password via Email OTP Create Password flow
+    clearTestEmailOutbox();
+    const onboardRes = await founder.post('/api/v1/employees').send({
+      name: 'Rohan Das',
+      email: 'rohan.payout@stackyr.io',
+      designation: 'Finance Officer',
+      role: 'PAYOUT',
+      division: 'ALL',
+      baseSalary: 68000,
+    });
+    expect(onboardRes.status).toBe(201);
+
+    // Must NOT allow legacy hardcoded 'password123'
+    const prematureLogin = await request(app).post('/api/v1/auth/login').send({
+      email: 'rohan.payout@stackyr.io',
+      password: 'password123',
+    });
+    expect(prematureLogin.status).toBe(401);
+    expect(prematureLogin.body.error).toMatch(/Create Password/i);
+
+    // Request Create Password Email OTP
+    clearTestEmailOutbox();
+    const createOtpReq = await request(app).post('/api/v1/auth/forgot-password').send({
+      email: 'rohan.payout@stackyr.io',
+      purpose: 'create',
+    });
+    expect(createOtpReq.status).toBe(200);
+    expect(createOtpReq.body.data.requires2FA).toBe(false);
+    expect(createOtpReq.body.data.needsPasswordSetup).toBe(true);
+
+    const createOtpMail = getTestEmailOutbox().find((m) => m.subject.includes('Create Your Workspace Password'));
+    expect(createOtpMail?.otpCode).toMatch(/^\d{6}$/);
+
+    // Confirm Email OTP & set new password
+    const setPassRes = await request(app).post('/api/v1/auth/reset-password').send({
+      email: 'rohan.payout@stackyr.io',
+      emailCode: createOtpMail.otpCode,
+      newPassword: 'RohanStrongPass!26',
+    });
+    expect(setPassRes.status).toBe(200);
+    expect(setPassRes.body.data.created).toBe(true);
+
+    // Log in with newly created password
+    const rohanAgent = request.agent(app);
+    const rohanLogin = await rohanAgent.post('/api/v1/auth/login').send({
+      email: 'rohan.payout@stackyr.io',
+      password: 'RohanStrongPass!26',
+    });
+    expect(rohanLogin.status).toBe(200);
+    expect(rohanLogin.body.data.user.email).toBe('rohan.payout@stackyr.io');
   });
 });

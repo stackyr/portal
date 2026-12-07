@@ -32,6 +32,13 @@ export const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
   const userDoc = await User.findOne({ email: email.trim().toLowerCase() });
 
+  if (userDoc?.needsPasswordSetup) {
+    throw new ApiError(
+      401,
+      'Password not set yet. Click "Create Password" below to verify your email via OTP and set your password.'
+    );
+  }
+
   if (!userDoc || !(await bcrypt.compare(password, userDoc.passwordHash))) {
     await appendAudit({
       actor: userDoc ? userDoc.toJSON() : { id: 'unknown', name: email },
@@ -50,9 +57,10 @@ export const login = asyncHandler(async (req, res) => {
 
   const safeUser = userDoc.toJSON();
   const requires2FA =
-    Boolean(userDoc.twoFactorEnabled) ||
-    userDoc.role === ROLES.FOUNDER ||
-    userDoc.role === ROLES.PAYOUT;
+    Boolean(userDoc.totpSecretEncrypted) &&
+    (Boolean(userDoc.twoFactorEnabled) ||
+      userDoc.role === ROLES.FOUNDER ||
+      userDoc.role === ROLES.PAYOUT);
 
   if (requires2FA) {
     issuePending2FACookie(res, safeUser);
@@ -405,10 +413,11 @@ export const confirmPasswordChange = asyncHandler(async (req, res) => {
 });
 
 export const forgotPassword = asyncHandler(async (req, res) => {
-  const { email } = req.body;
+  const { email, purpose = 'reset' } = req.body;
   const userDoc = await User.findOne({ email: email.trim().toLowerCase() });
   let previewUrl = '';
   let requires2FA = false;
+  let needsPasswordSetup = false;
 
   if (userDoc) {
     const otpCode = String(crypto.randomInt(100000, 1000000));
@@ -417,40 +426,56 @@ export const forgotPassword = asyncHandler(async (req, res) => {
     userDoc.passwordResetAttempts = 0;
     await userDoc.save();
 
+    needsPasswordSetup = Boolean(userDoc.needsPasswordSetup);
+    const isCreateFlow = purpose === 'create' || needsPasswordSetup;
     requires2FA =
-      Boolean(userDoc.twoFactorEnabled) ||
-      userDoc.role === ROLES.FOUNDER ||
-      userDoc.role === ROLES.PAYOUT;
+      !needsPasswordSetup &&
+      Boolean(userDoc.totpSecretEncrypted) &&
+      (Boolean(userDoc.twoFactorEnabled) ||
+        userDoc.role === ROLES.FOUNDER ||
+        userDoc.role === ROLES.PAYOUT);
 
     const log = await sendPortalEmail({
       to: [userDoc.email],
-      subject: '[STACKYR Security] Password Recovery Code',
-      headline: 'Password Recovery Verification Code',
-      badgeText: 'ACCOUNT RECOVERY',
+      subject: isCreateFlow
+        ? '[STACKYR Onboarding] Create Your Workspace Password — Verification Code'
+        : '[STACKYR Security] Password Recovery Code',
+      headline: isCreateFlow
+        ? 'Create Your STACKYR Login Password'
+        : 'Password Recovery Verification Code',
+      badgeText: isCreateFlow ? 'CREATE PASSWORD OTP' : 'ACCOUNT RECOVERY',
       templateKey: 'SECURITY_OTP',
       category: 'SECURITY',
       priority: 'HIGH',
-      bodyText: `Use the 6-digit recovery code below to reset your STACKYR OS password.${
-        requires2FA ? ' Because 2FA is active on this account, your 6-digit Authenticator code is also required.' : ''
-      }`,
+      bodyText: isCreateFlow
+        ? `Hi ${userDoc.name}, enter the 6-digit verification code below to verify your email and create your STACKYR OS login password.${
+            requires2FA ? ' Because 2FA is active on this account, your 6-digit Authenticator code is also required.' : ''
+          }`
+        : `Use the 6-digit recovery code below to reset your STACKYR OS password.${
+            requires2FA ? ' Because 2FA is active on this account, your 6-digit Authenticator code is also required.' : ''
+          }`,
       otpCode,
       highlights: [
-        { label: 'Requested For', value: userDoc.email },
+        { label: 'Account Email', value: userDoc.email },
         { label: 'Code Lifetime', value: '15 Minutes' },
       ],
-      ctaLabel: 'Open Password Reset',
-      ctaPath: '/forgot-password',
-      metadataSummary: 'Password reset 6-digit email OTP dispatched',
+      ctaLabel: isCreateFlow ? 'Create Password' : 'Open Password Reset',
+      ctaPath: isCreateFlow
+        ? `/create-password?email=${encodeURIComponent(userDoc.email)}`
+        : '/forgot-password',
+      metadataSummary: isCreateFlow
+        ? 'Initial password setup 6-digit email OTP dispatched'
+        : 'Password reset 6-digit email OTP dispatched',
       forceSend: true,
     });
     if (log?.previewUrl) previewUrl = log.previewUrl;
 
     await appendAudit({
       actor: userDoc.toJSON(),
-      action: 'PASSWORD_RESET_REQUESTED',
+      action: isCreateFlow ? 'PASSWORD_CREATE_OTP_REQUESTED' : 'PASSWORD_RESET_REQUESTED',
       resourceType: 'Session',
       resourceId: userDoc.employeeId,
-      metadata: 'Password reset 6-digit email OTP generated (15 min expiry)',
+      metadata: `${isCreateFlow ? 'Initial password setup' : 'Password reset'} 6-digit email OTP generated (15 min expiry)`,
       req,
     });
   }
@@ -459,9 +484,10 @@ export const forgotPassword = asyncHandler(async (req, res) => {
     data: {
       sent: true,
       requires2FA,
+      needsPasswordSetup,
       ...(previewUrl ? { previewUrl } : {}),
     },
-    message: 'If an account matches this email, a 6-digit recovery code has been sent.',
+    message: 'If an account matches this email, a 6-digit verification OTP has been sent.',
   });
 });
 
@@ -475,27 +501,30 @@ export const resetPasswordWithCode = asyncHandler(async (req, res) => {
     !userDoc.passwordResetExpiresAt ||
     userDoc.passwordResetExpiresAt.getTime() < Date.now()
   ) {
-    throw new ApiError(400, 'Recovery code is invalid or expired.');
+    throw new ApiError(400, 'Verification code is invalid or expired.');
   }
 
   if ((userDoc.passwordResetAttempts || 0) >= 5) {
     userDoc.passwordResetTokenHash = '';
     userDoc.passwordResetExpiresAt = null;
     await userDoc.save();
-    throw new ApiError(429, 'Too many failed recovery code attempts. Request a new code.');
+    throw new ApiError(429, 'Too many failed verification code attempts. Request a new code.');
   }
 
   const submittedHash = hashOtpCode(emailCode);
   if (!timingSafeHexEqual(submittedHash, userDoc.passwordResetTokenHash)) {
     userDoc.passwordResetAttempts = (userDoc.passwordResetAttempts || 0) + 1;
     await userDoc.save();
-    throw new ApiError(401, 'Invalid 6-digit email recovery code.');
+    throw new ApiError(401, 'Invalid 6-digit email verification code.');
   }
 
+  const wasInitialSetup = Boolean(userDoc.needsPasswordSetup);
   const requires2FA =
-    Boolean(userDoc.twoFactorEnabled) ||
-    userDoc.role === ROLES.FOUNDER ||
-    userDoc.role === ROLES.PAYOUT;
+    !wasInitialSetup &&
+    Boolean(userDoc.totpSecretEncrypted) &&
+    (Boolean(userDoc.twoFactorEnabled) ||
+      userDoc.role === ROLES.FOUNDER ||
+      userDoc.role === ROLES.PAYOUT);
 
   if (requires2FA && (!twoFactorCode || !verifyUserTotp({ userDoc, code: twoFactorCode }))) {
     await appendAudit({
@@ -506,11 +535,12 @@ export const resetPasswordWithCode = asyncHandler(async (req, res) => {
       metadata: 'Password reset rejected: invalid or missing TOTP 2FA verification code',
       req,
     });
-    throw new ApiError(401, '2FA Authenticator code is required and must be valid to reset your password.');
+    throw new ApiError(401, '2FA Authenticator code is required and must be valid to update your password.');
   }
 
   const saltRounds = env.isTest ? 4 : 10;
   userDoc.passwordHash = await bcrypt.hash(newPassword, saltRounds);
+  userDoc.needsPasswordSetup = false;
   userDoc.passwordResetTokenHash = '';
   userDoc.passwordResetExpiresAt = null;
   userDoc.passwordResetAttempts = 0;
@@ -520,10 +550,10 @@ export const resetPasswordWithCode = asyncHandler(async (req, res) => {
   const safeUser = userDoc.toJSON();
   await appendAudit({
     actor: safeUser,
-    action: 'PASSWORD_RESET_COMPLETED',
+    action: wasInitialSetup ? 'PASSWORD_CREATED' : 'PASSWORD_RESET_COMPLETED',
     resourceType: 'User',
     resourceId: safeUser.id,
-    metadata: `Password reset via Email OTP${requires2FA ? ' + 2FA' : ''}; sessions revoked`,
+    metadata: `${wasInitialSetup ? 'Initial password created' : 'Password reset'} via Email OTP${requires2FA ? ' + 2FA' : ''}; sessions revoked`,
     req,
   });
 
@@ -532,18 +562,20 @@ export const resetPasswordWithCode = asyncHandler(async (req, res) => {
     recipientUserIds: [safeUser.id],
     division: safeUser.division || 'ALL',
     category: 'STATUS',
-    type: 'PASSWORD_RESET_COMPLETED',
-    title: 'Password Recovery Completed',
-    message: `${safeUser.name} (${safeUser.email}) completed password recovery via Email Code${
-      requires2FA ? ' and 2FA Authenticator' : ''
-    }.`,
+    type: wasInitialSetup ? 'PASSWORD_CREATED' : 'PASSWORD_RESET_COMPLETED',
+    title: wasInitialSetup ? 'Employee Password Created' : 'Password Recovery Completed',
+    message: `${safeUser.name} (${safeUser.email}) ${
+      wasInitialSetup ? 'activated login with a new password' : 'completed password recovery'
+    } via Email Code${requires2FA ? ' and 2FA Authenticator' : ''}.`,
     link: '/login',
-    emailPriority: 'CRITICAL',
+    emailPriority: 'HIGH',
   });
 
   return res.json({
-    data: { reset: true },
-    message: 'Password reset successful. Please sign in with your new password.',
+    data: { reset: true, created: wasInitialSetup },
+    message: wasInitialSetup
+      ? 'Password created successfully. Please sign in with your email and password.'
+      : 'Password reset successful. Please sign in with your new password.',
   });
 });
 

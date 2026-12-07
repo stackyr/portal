@@ -315,10 +315,10 @@ export const apiService = {
     );
   },
 
-  async forgotPassword(email) {
+  async forgotPassword(email, purpose = 'reset') {
     return unwrap(
-      apiClient.post('/auth/forgot-password', { email }),
-      'Failed to dispatch recovery code.'
+      apiClient.post('/auth/forgot-password', { email, purpose }),
+      'Failed to dispatch verification code.'
     );
   },
 

@@ -29,6 +29,7 @@ const userSchema = new mongoose.Schema(
       default: 'ACTIVE',
     },
     twoFactorEnabled: { type: Boolean, default: false },
+    needsPasswordSetup: { type: Boolean, default: false },
     totpSecretEncrypted: { type: String, default: '' },
     joinedAt: { type: String, default: () => new Date().toISOString().slice(0, 10) },
     phone: { type: String, default: '' },

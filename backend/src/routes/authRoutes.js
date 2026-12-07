@@ -69,7 +69,12 @@ authRouter.get('/me', authenticate, getMe);
 authRouter.post(
   '/forgot-password',
   forgotPasswordLimiter,
-  validate({ body: z.object({ email: z.string().email() }) }),
+  validate({
+    body: z.object({
+      email: z.string().email(),
+      purpose: z.enum(['create', 'reset']).optional(),
+    }),
+  }),
   forgotPassword
 );
 

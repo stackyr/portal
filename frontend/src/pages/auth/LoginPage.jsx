@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   Eye,
@@ -21,10 +21,11 @@ import BrandLogo from '../../components/shared/BrandLogo';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user, login } = useAuth();
   const { toast } = useToast();
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => searchParams.get('email') || '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -138,19 +139,39 @@ export default function LoginPage() {
             />
 
             {error && (
-              <div className="p-3.5 rounded-2xl bg-red-500/15 border border-red-400/35 text-xs text-red-200">
-                {error}
+              <div className="p-3.5 rounded-2xl bg-red-500/15 border border-red-400/35 text-xs text-red-200 space-y-2">
+                <div>{error}</div>
+                {/create password|not set yet/i.test(error) && (
+                  <Link
+                    to={`/create-password${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ''}`}
+                    className="inline-flex items-center gap-1.5 font-semibold text-[var(--accent-primary)] hover:underline"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" /> Create Password with Email OTP →
+                  </Link>
+                )}
               </div>
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-0.5">
               <span className="text-[var(--text-secondary)] inline-flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                TOTP 2FA mandatory for Founder &amp; Payout
+                New member? Set login password via Email OTP
               </span>
-              <Link to="/forgot-password" className="text-[var(--accent-primary)] font-medium hover:underline">
-                Forgot password?
-              </Link>
+              <div className="flex items-center gap-3">
+                <Link
+                  to={`/create-password${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ''}`}
+                  className="inline-flex items-center gap-1 text-[var(--accent-emerald,#34D399)] font-semibold hover:underline"
+                >
+                  <KeyRound className="w-3 h-3" /> Create Password
+                </Link>
+                <span className="text-[var(--border-primary)]">•</span>
+                <Link
+                  to={`/forgot-password${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ''}`}
+                  className="text-[var(--accent-primary)] font-medium hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
             </div>
 
             <WaterPillButton

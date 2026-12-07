@@ -87,7 +87,10 @@ export default function EmployeeDirectory() {
         ...form,
         assignedDivisions: form.division === 'ALL' ? ['WEB', 'APPS'] : [form.division],
       });
-      toast.success('Employee Onboarded', `${created.name} (${created.employeeId}) added to directory.`);
+      toast.success(
+        'Employee Onboarded',
+        `${created.name} (${created.employeeId}) added. They can use "Create Password" with Email OTP on the login page.`
+      );
       setModalOpen(false);
       setForm({
         name: '',
@@ -283,6 +286,10 @@ export default function EmployeeDirectory() {
               value={form.baseSalary}
               onChange={(e) => setForm({ ...form, baseSalary: e.target.value })}
             />
+          </div>
+          <div className="p-3 rounded-2xl bg-[var(--surface-secondary)] border border-[var(--border-primary)] text-xs text-[var(--text-secondary)]">
+            No initial password needed here — the onboarded member clicks{' '}
+            <strong className="text-[var(--text-primary)]">Create Password</strong> on the Login page to verify via Email OTP and choose their own password.
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <WaterPillButton variant="ghost" onClick={() => setModalOpen(false)}>
