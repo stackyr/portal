@@ -93,37 +93,49 @@ export const verify2FA = asyncHandler(async (req, res) => {
   const safeUser = req.pendingUser;
 
   if (!verifyUserTotp({ userDoc, code })) {
-    await appendAudit({
-      actor: safeUser,
-      action: 'FAILED_2FA',
-      resourceType: 'Session',
-      resourceId: safeUser.employeeId,
-      metadata: 'Invalid 6-digit TOTP authenticator code entered',
-      req,
-    });
-    await pushNotification({
-      recipientRoles: ['FOUNDER'],
-      recipientUserIds: [safeUser.id],
-      division: safeUser.division || 'ALL',
-      category: 'STATUS',
-      type: 'FAILED_2FA_ALERT',
-      title: 'Security Alert: Failed 2FA Login Attempt',
-      message: `An invalid 6-digit TOTP code was submitted for ${safeUser.name} (${safeUser.email}).`,
-      link: '/audit-logs',
-      emailPriority: 'CRITICAL',
-    });
+    try {
+      await appendAudit({
+        actor: safeUser,
+        action: 'FAILED_2FA',
+        resourceType: 'Session',
+        resourceId: safeUser.employeeId,
+        metadata: 'Invalid 6-digit TOTP authenticator code entered',
+        req,
+      });
+    } catch (auditErr) {
+      console.error('[STACKYR 2FA Fail Audit Error]', auditErr);
+    }
+    try {
+      await pushNotification({
+        recipientRoles: ['FOUNDER'],
+        recipientUserIds: [safeUser.id],
+        division: safeUser.division || 'ALL',
+        category: 'STATUS',
+        type: 'FAILED_2FA_ALERT',
+        title: 'Security Alert: Failed 2FA Login Attempt',
+        message: `An invalid 6-digit TOTP code was submitted for ${safeUser.name} (${safeUser.email}).`,
+        link: '/audit-logs',
+        emailPriority: 'CRITICAL',
+      });
+    } catch (notifErr) {
+      console.error('[STACKYR 2FA Fail Notification Error]', notifErr);
+    }
     throw new ApiError(401, 'Invalid 6-digit TOTP authenticator code.');
   }
 
   issueAuthCookies(res, safeUser);
-  await appendAudit({
-    actor: safeUser,
-    action: 'USER_LOGIN',
-    resourceType: 'Session',
-    resourceId: safeUser.employeeId,
-    metadata: `2FA verified login as ${safeUser.role} (${safeUser.division})`,
-    req,
-  });
+  try {
+    await appendAudit({
+      actor: safeUser,
+      action: 'USER_LOGIN',
+      resourceType: 'Session',
+      resourceId: safeUser.employeeId,
+      metadata: `2FA verified login as ${safeUser.role} (${safeUser.division})`,
+      req,
+    });
+  } catch (auditErr) {
+    console.error('[STACKYR 2FA Success Audit Error]', auditErr);
+  }
 
   return res.json({
     data: { user: safeUser },

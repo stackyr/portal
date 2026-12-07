@@ -106,7 +106,11 @@ export async function pushNotification({
     if (env.isTest) {
       await dispatchEmailTask();
     } else if (env.isVercel) {
-      waitUntil(dispatchEmailTask());
+      try {
+        waitUntil(dispatchEmailTask());
+      } catch {
+        void dispatchEmailTask();
+      }
     } else {
       void dispatchEmailTask();
     }

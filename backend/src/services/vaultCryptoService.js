@@ -6,8 +6,12 @@ authenticator.options = { window: 1 };
 
 const ALGO = 'aes-256-gcm';
 
-function getKeyBuffer(hexKey) {
-  return Buffer.from(hexKey, 'hex');
+function getKeyBuffer(rawKey) {
+  const clean = String(rawKey || '').trim();
+  if (/^[0-9a-fA-F]{64}$/.test(clean)) {
+    return Buffer.from(clean, 'hex');
+  }
+  return crypto.createHash('sha256').update(clean, 'utf8').digest();
 }
 
 function encryptWithKey(plaintext, keyHex) {

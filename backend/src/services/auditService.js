@@ -15,8 +15,12 @@ export async function appendAudit({
   metadata = '',
   req = null,
 }) {
+  const rawForwarded = req?.headers?.['x-forwarded-for'];
+  const firstForwarded = Array.isArray(rawForwarded)
+    ? rawForwarded[0]
+    : String(rawForwarded || '').split(',')[0];
   const ipAddress =
-    req?.headers?.['x-forwarded-for']?.split(',')[0]?.trim() ||
+    String(firstForwarded || '').trim() ||
     req?.ip ||
     '127.0.0.1';
   const userAgent = String(req?.headers?.['user-agent'] || 'STACKYR-API/1.0').slice(0, 80);

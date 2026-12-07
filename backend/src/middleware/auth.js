@@ -19,6 +19,14 @@ function cookieBaseOptions(maxAgeMs) {
   };
 }
 
+function signJwtWithFallback(payload, secret, expiresIn, fallbackExpiry) {
+  try {
+    return jwt.sign(payload, secret, { expiresIn });
+  } catch {
+    return jwt.sign(payload, secret, { expiresIn: fallbackExpiry });
+  }
+}
+
 export function issueAuthCookies(res, user) {
   const payload = {
     sub: user.id,
@@ -26,13 +34,17 @@ export function issueAuthCookies(res, user) {
     division: user.division,
     tv: Number(user.tokenVersion || 0),
   };
-  const accessToken = jwt.sign(payload, env.JWT_ACCESS_SECRET, {
-    expiresIn: env.JWT_ACCESS_EXPIRES_IN,
-  });
-  const refreshToken = jwt.sign(
+  const accessToken = signJwtWithFallback(
+    payload,
+    env.JWT_ACCESS_SECRET,
+    env.JWT_ACCESS_EXPIRES_IN,
+    '1d'
+  );
+  const refreshToken = signJwtWithFallback(
     { sub: user.id, type: 'refresh', tv: Number(user.tokenVersion || 0) },
     env.JWT_REFRESH_SECRET,
-    { expiresIn: env.JWT_REFRESH_EXPIRES_IN }
+    env.JWT_REFRESH_EXPIRES_IN,
+    '7d'
   );
 
   res.cookie(ACCESS_COOKIE, accessToken, cookieBaseOptions(24 * 60 * 60 * 1000));

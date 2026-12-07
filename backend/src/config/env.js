@@ -1,6 +1,34 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
+const hex64Regex = /^[0-9a-fA-F]{64}$/;
+
+function stripWrappingQuotes(v) {
+  if (typeof v !== 'string') return v;
+  const t = v.trim();
+  if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) {
+    return t.slice(1, -1).trim();
+  }
+  return t;
+}
+
+function sanitizeJwtExpiry(val, fallback) {
+  const clean = stripWrappingQuotes(String(val || '')).trim();
+  if (/^\d+$/.test(clean)) return Number(clean);
+  if (/^\d+\s*(ms|s|m|h|d|w|y)$/i.test(clean)) return clean;
+  return fallback;
+}
+
+const secretKeySchema = (name, defaultVal) =>
+  z
+    .string()
+    .transform((v) => stripWrappingQuotes(v))
+    .refine(
+      (v) => hex64Regex.test(v) || v.length >= 16,
+      `${name} must be 64 hex characters (32 bytes) or a passphrase of at least 16 characters`
+    )
+    .default(defaultVal);
+
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(5000),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -21,22 +49,24 @@ const envSchema = z.object({
     .transform((v) => v !== 'false'),
   JWT_ACCESS_SECRET: z
     .string()
-    .min(16)
+    .transform((v) => stripWrappingQuotes(v))
+    .refine((v) => v.length >= 16, 'JWT_ACCESS_SECRET must be at least 16 characters')
     .default('stackyr-dev-access-secret-change-in-production-64chars-min-2026'),
   JWT_REFRESH_SECRET: z
     .string()
-    .min(16)
+    .transform((v) => stripWrappingQuotes(v))
+    .refine((v) => v.length >= 16, 'JWT_REFRESH_SECRET must be at least 16 characters')
     .default('stackyr-dev-refresh-secret-change-in-production-64chars-min-2026'),
-  JWT_ACCESS_EXPIRES_IN: z.string().default('1d'),
-  JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
-  VAULT_MASTER_KEY_HEX: z
-    .string()
-    .regex(/^[0-9a-fA-F]{64}$/, 'VAULT_MASTER_KEY_HEX must be 64 hex characters (32 bytes)')
-    .default('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'),
-  TOTP_ENCRYPTION_KEY_HEX: z
-    .string()
-    .regex(/^[0-9a-fA-F]{64}$/, 'TOTP_ENCRYPTION_KEY_HEX must be 64 hex characters (32 bytes)')
-    .default('abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789'),
+  JWT_ACCESS_EXPIRES_IN: z.string().default('1d').transform((v) => sanitizeJwtExpiry(v, '1d')),
+  JWT_REFRESH_EXPIRES_IN: z.string().default('7d').transform((v) => sanitizeJwtExpiry(v, '7d')),
+  VAULT_MASTER_KEY_HEX: secretKeySchema(
+    'VAULT_MASTER_KEY_HEX',
+    '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+  ),
+  TOTP_ENCRYPTION_KEY_HEX: secretKeySchema(
+    'TOTP_ENCRYPTION_KEY_HEX',
+    'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789'
+  ),
   ALLOW_DEMO_TOTP: z
     .string()
     .optional()
