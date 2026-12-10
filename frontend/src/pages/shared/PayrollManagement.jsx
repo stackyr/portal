@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, FileSpreadsheet, PauseCircle, Plus, Send, XCircle } from 'lucide-react';
+import { CheckCircle2, FileSpreadsheet, PauseCircle, Plus, Send, Trash2, XCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { useDivision } from '../../contexts/DivisionContext';
@@ -11,6 +11,7 @@ import StatCard from '../../components/shared/StatCard';
 import DataTable from '../../components/tables/DataTable';
 import WaterPillButton from '../../components/glass/WaterPillButton';
 import GlassModal from '../../components/modals/GlassModal';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
 import Badge from '../../components/ui/Badge';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
@@ -30,6 +31,7 @@ export default function PayrollManagement() {
   const [savingPayroll, wrapSavePayroll] = useAsyncSubmit();
   const [reviewTarget, setReviewTarget] = useState(null);
   const [founderComment, setFounderComment] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const [form, setForm] = useState({
     staffId: db.users[0]?.id || '',
@@ -114,6 +116,16 @@ export default function PayrollManagement() {
           )}
           {r.status === 'PAID' && (
             <span className="text-[11px] font-mono text-[var(--text-secondary)]">{r.transactionId}</span>
+          )}
+          {r.status !== 'PAID' && (canDraft || canApprove) && (
+            <WaterPillButton
+              size="sm"
+              variant="danger"
+              onClick={() => setDeleteTarget(r)}
+              title="Delete Payroll Entry"
+            >
+              <Trash2 className="w-3 h-3" />
+            </WaterPillButton>
           )}
         </div>
       ),
@@ -245,6 +257,23 @@ export default function PayrollManagement() {
           </div>
         </div>
       </GlassModal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Payroll Entry"
+        message={`Delete payroll entry for ${deleteTarget?.employeeName || ''} (${deleteTarget?.month || ''} ${deleteTarget?.year || ''})?`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          try {
+            await runAction(service.deletePayroll, user, deleteTarget.id);
+            toast.success('Payroll Deleted', `${deleteTarget.employeeName} (${deleteTarget.month})`);
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
     </div>
   );
 }

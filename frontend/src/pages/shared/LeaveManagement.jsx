@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, PlaneTakeoff, Plus, X } from 'lucide-react';
+import { Check, PlaneTakeoff, Plus, Trash2, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { useToast } from '../../contexts/ToastContext';
@@ -9,6 +9,7 @@ import PageHeader from '../../components/shared/PageHeader';
 import WaterPillButton from '../../components/glass/WaterPillButton';
 import DataTable from '../../components/tables/DataTable';
 import GlassModal from '../../components/modals/GlassModal';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import { GlassInput, GlassSelect, GlassTextarea } from '../../components/forms/FormControls';
 import Badge from '../../components/ui/Badge';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
@@ -25,6 +26,7 @@ export default function LeaveManagement() {
   const [modalOpen, setModalOpen] = useState(false);
   const [rejectModal, setRejectModal] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const [form, setForm] = useState({
     leaveType: 'CASUAL',
@@ -93,6 +95,16 @@ export default function LeaveManagement() {
           )}
           {r.reviewerComment && r.status !== 'PENDING' && (
             <span className="text-[11px] text-[var(--text-secondary)]">{r.reviewerComment}</span>
+          )}
+          {(canApprove || (r.userId === user.id && r.status === 'PENDING')) && (
+            <WaterPillButton
+              size="sm"
+              variant="danger"
+              onClick={() => setDeleteTarget(r)}
+              title="Delete Leave Request"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </WaterPillButton>
           )}
         </div>
       ),
@@ -172,6 +184,23 @@ export default function LeaveManagement() {
           </div>
         </div>
       </GlassModal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Leave Request"
+        message={`Delete leave request from ${deleteTarget?.employeeName || ''} (${formatDate(deleteTarget?.fromDate)})?`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          try {
+            await runAction(service.deleteLeave, user, deleteTarget.id);
+            toast.success('Leave Deleted', deleteTarget.employeeName);
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
     </div>
   );
 }

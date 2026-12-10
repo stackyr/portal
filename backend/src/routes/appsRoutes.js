@@ -4,6 +4,9 @@ import {
   advanceAppReleaseStage,
   approveAppProductionRelease,
   createApp,
+  deleteApp,
+  deleteAppBonus,
+  deleteAppRevenue,
   generateSquadBonus,
   listAppBonuses,
   listAppRevenues,
@@ -51,6 +54,15 @@ router.post(
   saveAppRevenue
 );
 
+router.delete(
+  '/revenues/:id',
+  requireAnyPermission(
+    [PERMISSIONS.APP_MANAGE, PERMISSIONS.REVENUE_READ],
+    'Unauthorized to delete app revenue records.'
+  ),
+  deleteAppRevenue
+);
+
 router.get('/bonuses', listAppBonuses);
 router.post(
   '/bonuses/generate',
@@ -69,6 +81,15 @@ router.post(
     }),
   }),
   generateSquadBonus
+);
+
+router.delete(
+  '/bonuses/:id',
+  requirePermission(
+    PERMISSIONS.BONUS_CONFIGURE,
+    'Only HR or Founder can delete squad bonus records.'
+  ),
+  deleteAppBonus
 );
 
 router.get('/', listApps);
@@ -120,6 +141,12 @@ router.patch(
     }),
   }),
   updateClosedTestingDay
+);
+
+router.delete(
+  '/:id',
+  requirePermission(PERMISSIONS.APP_MANAGE, 'Unauthorized to delete apps.'),
+  deleteApp
 );
 
 export default router;

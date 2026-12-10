@@ -1,5 +1,6 @@
 import { ApiError } from '../middleware/errorHandler.js';
 import { Attendance } from '../models/index.js';
+import { appendAudit } from '../services/auditService.js';
 import { pushNotification } from '../services/notificationService.js';
 import { hasPermission, PERMISSIONS } from '../utils/permissions.js';
 import { asyncHandler, todayISO, uid } from '../utils/uid.js';
@@ -73,4 +74,21 @@ export const checkInOut = asyncHandler(async (req, res) => {
   }
 
   throw new ApiError(409, 'You have already completed check-in and check-out for today.');
+});
+
+export const deleteAttendance = asyncHandler(async (req, res) => {
+  const rec = await Attendance.findById(req.params.id);
+  if (!rec) throw new ApiError(404, 'Attendance record not found.');
+
+  await Attendance.deleteOne({ _id: rec.id });
+  await appendAudit({
+    actor: req.user,
+    action: 'ATTENDANCE_DELETED',
+    resourceType: 'Attendance',
+    resourceId: rec.id,
+    metadata: `Deleted attendance log (${rec.date}) for ${rec.userId}`,
+    req,
+  });
+
+  return res.json({ data: { id: rec.id, deleted: true }, message: 'Attendance record deleted.' });
 });

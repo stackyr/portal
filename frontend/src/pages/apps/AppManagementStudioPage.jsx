@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Smartphone } from 'lucide-react';
+import { Plus, Smartphone, Trash2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { useToast } from '../../contexts/ToastContext';
@@ -9,6 +9,7 @@ import { hasPermission, PERMISSIONS } from '../../utils/permissions';
 import PageHeader from '../../components/shared/PageHeader';
 import LiquidGlassCard from '../../components/glass/LiquidGlassCard';
 import WaterPillButton from '../../components/glass/WaterPillButton';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import GlassModal from '../../components/modals/GlassModal';
 import { GlassInput, GlassSelect, GlassTextarea } from '../../components/forms/FormControls';
 import Badge from '../../components/ui/Badge';
@@ -24,6 +25,7 @@ export default function AppManagementStudioPage() {
   const { toast } = useToast();
 
   const canCreate = hasPermission(user, PERMISSIONS.APP_MANAGE);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [query, setQuery] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const isFetching = useFetchLoading([], 250, false);
@@ -105,8 +107,23 @@ export default function AppManagementStudioPage() {
             </div>
 
             <div className="flex items-center justify-between text-xs pt-2 border-t border-[var(--border-primary)]">
-              <Badge>{app.releaseStage}</Badge>
-              <span className="text-[var(--text-secondary)]">AdMob: {app.admobStatus}</span>
+              <div className="flex items-center gap-2">
+                <Badge>{app.releaseStage}</Badge>
+                <span className="text-[var(--text-secondary)]">AdMob: {app.admobStatus}</span>
+              </div>
+              {canCreate && (
+                <WaterPillButton
+                  size="sm"
+                  variant="danger"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDeleteTarget(app);
+                  }}
+                  title="Delete App"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </WaterPillButton>
+              )}
             </div>
           </LiquidGlassCard>
           ))}
@@ -138,6 +155,23 @@ export default function AppManagementStudioPage() {
           </div>
         </form>
       </GlassModal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete App Project"
+        message={`Delete "${deleteTarget?.name || ''}" along with its testing logs, revenue history, and bonus pools?`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          try {
+            await runAction(service.deleteApp, user, deleteTarget.id);
+            toast.success('App Deleted', deleteTarget.name);
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
     </div>
   );
 }

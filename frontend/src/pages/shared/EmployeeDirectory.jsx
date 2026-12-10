@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, Mail, Phone, Plus, UserPlus } from 'lucide-react';
+import { Lock, Mail, Phone, Plus, Trash2, UserPlus } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { useDivision } from '../../contexts/DivisionContext';
@@ -25,6 +25,7 @@ import { CardGridSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
 import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 import Badge from '../../components/ui/Badge';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 
 export default function EmployeeDirectory() {
   const navigate = useNavigate();
@@ -37,7 +38,9 @@ export default function EmployeeDirectory() {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const isFetching = useFetchLoading([roleFilter, statusFilter], 240, false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [creatingEmployee, wrapCreateEmployee] = useAsyncSubmit();
+  const isFounder = user?.role === ROLES.FOUNDER;
 
   const [form, setForm] = useState({
     name: '',
@@ -153,6 +156,27 @@ export default function EmployeeDirectory() {
     },
     { key: 'status', label: 'Status', sortable: true, render: (r) => <Badge>{r.status}</Badge> },
     { key: 'joinedAt', label: 'Joined', sortable: true, render: (r) => formatDate(r.joinedAt) },
+    ...(isFounder
+      ? [
+          {
+            key: 'actions',
+            label: 'Actions',
+            render: (r) =>
+              r.id !== user.id && r.role !== ROLES.FOUNDER ? (
+                <div onClick={(e) => e.stopPropagation()}>
+                  <WaterPillButton
+                    size="sm"
+                    variant="danger"
+                    onClick={() => setDeleteTarget(r)}
+                    title="Delete Employee"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </WaterPillButton>
+                </div>
+              ) : null,
+          },
+        ]
+      : []),
   ];
 
   // Key leadership & team photo cards
@@ -301,6 +325,23 @@ export default function EmployeeDirectory() {
           </div>
         </form>
       </GlassModal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Employee"
+        message={`Remove ${deleteTarget?.name || ''} (${deleteTarget?.email || ''}) from the portal? This cannot be undone.`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          try {
+            await runAction(service.deleteEmployee, user, deleteTarget.id);
+            toast.success('Employee Deleted', deleteTarget.name);
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
     </div>
   );
 }

@@ -374,3 +374,30 @@ export const uploadEmployeeAvatar = asyncHandler(async (req, res) => {
     message: 'Avatar uploaded successfully.',
   });
 });
+
+export const deleteEmployee = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (req.user.role !== ROLES.FOUNDER) {
+    throw new ApiError(403, 'Only Founder can remove employees.');
+  }
+  if (req.user.id === id) {
+    throw new ApiError(400, 'Cannot delete your own active Founder account.');
+  }
+  const targetDoc = await User.findById(id);
+  if (!targetDoc) throw new ApiError(404, 'Employee not found.');
+  if (targetDoc.role === ROLES.FOUNDER) {
+    throw new ApiError(403, 'Founder accounts cannot be deleted.');
+  }
+
+  await User.deleteOne({ _id: targetDoc.id });
+  await appendAudit({
+    actor: req.user,
+    action: 'EMPLOYEE_DELETED',
+    resourceType: 'User',
+    resourceId: targetDoc.id,
+    metadata: `Removed employee ${targetDoc.name} (${targetDoc.employeeId})`,
+    req,
+  });
+
+  return res.json({ data: { id: targetDoc.id, deleted: true }, message: 'Employee removed.' });
+});

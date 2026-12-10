@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Download, Eye, ShieldAlert, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Download, Eye, ShieldAlert, Trash2, XCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { useToast } from '../../contexts/ToastContext';
 import { downloadLibrarySource } from '../../utils/codeDownload';
-import { hasPermission, PERMISSIONS } from '../../utils/permissions';
+import { hasPermission, PERMISSIONS, ROLES } from '../../utils/permissions';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import PageHeader from '../../components/shared/PageHeader';
 import LibraryFolderExplorer from '../../components/shared/LibraryFolderExplorer';
 import LiquidGlassCard from '../../components/glass/LiquidGlassCard';
@@ -23,6 +24,7 @@ export default function ComponentPreview() {
   const { toast } = useToast();
   const [annualBilling, setAnnualBilling] = useState(true);
   const [reviewComment, setReviewComment] = useState('');
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const isFetching = useFetchLoading([id], 260, false);
 
   if (isFetching) {
@@ -40,6 +42,11 @@ export default function ComponentPreview() {
 
   const author = db.users.find((u) => u.id === item.authorId);
   const canPublish = hasPermission(user, PERMISSIONS.LIBRARY_PUBLISH);
+  const canDelete =
+    user?.role === ROLES.FOUNDER ||
+    user?.role === ROLES.ADMIN ||
+    hasPermission(user, PERMISSIONS.LIBRARY_MANAGE) ||
+    item.authorId === user?.id;
 
   const handleDownload = async () => {
     await downloadLibrarySource(item);
@@ -78,6 +85,11 @@ export default function ComponentPreview() {
                 }}
               >
                 Unpublish
+              </WaterPillButton>
+            )}
+            {canDelete && (
+              <WaterPillButton variant="danger" onClick={() => setDeleteOpen(true)}>
+                <Trash2 className="w-4 h-4" /> Delete Module
               </WaterPillButton>
             )}
           </>
@@ -249,6 +261,23 @@ export default function ComponentPreview() {
           </div>
         </LiquidGlassCard>
       </div>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title="Delete Library Module"
+        message={`Delete "${item.title}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          try {
+            await runAction(service.deleteLibraryItem, user, item.id);
+            toast.success('Module Deleted', item.title);
+            navigate('/web/library');
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
     </div>
   );
 }

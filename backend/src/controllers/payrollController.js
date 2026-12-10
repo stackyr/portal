@@ -229,3 +229,32 @@ export const disbursePayout = asyncHandler(async (req, res) => {
 
   return res.json({ data: updated.toJSON(), message: 'Salary marked PAID.' });
 });
+
+export const deletePayroll = asyncHandler(async (req, res) => {
+  const payroll = await Payroll.findById(req.params.id);
+  if (!payroll) throw new ApiError(404, 'Payroll record not found.');
+
+  if (payroll.status === 'PAID') {
+    throw new ApiError(400, 'Cannot delete a PAID payroll with disbursed UTR.');
+  }
+
+  const canDelete =
+    hasPermission(req.user, PERMISSIONS.PAYROLL_APPROVE) ||
+    (hasPermission(req.user, PERMISSIONS.PAYROLL_DRAFT) &&
+      ['HR_DRAFT', 'REJECTED', 'CANCELLED'].includes(payroll.status));
+  if (!canDelete) {
+    throw new ApiError(403, 'Permission denied to delete this payroll record.');
+  }
+
+  await Payroll.deleteOne({ _id: payroll.id });
+  await appendAudit({
+    actor: req.user,
+    action: 'PAYROLL_DELETED',
+    resourceType: 'Payroll',
+    resourceId: payroll.id,
+    metadata: `Deleted ${payroll.month} ${payroll.year} payroll (${payroll.employeeName})`,
+    req,
+  });
+
+  return res.json({ data: { id: payroll.id, deleted: true }, message: 'Payroll record deleted.' });
+});

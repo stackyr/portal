@@ -7,6 +7,7 @@ import {
   FolderOpen,
   Plus,
   Smartphone,
+  Trash2,
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -23,6 +24,7 @@ import Tabs from '../../components/ui/Tabs';
 import Badge from '../../components/ui/Badge';
 import SearchInput from '../../components/ui/SearchInput';
 import GlassModal from '../../components/modals/GlassModal';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import { CardGridSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
 
@@ -41,6 +43,7 @@ export default function MobileStarterLibraryPage() {
   const [query, setQuery] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [explorerItem, setExplorerItem] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const isFetching = useFetchLoading([cat], 240, false);
 
   const canSubmit =
@@ -185,6 +188,16 @@ export default function MobileStarterLibraryPage() {
                       </WaterPillButton>
                     </>
                   )}
+                  {(user?.role === ROLES.FOUNDER || user?.role === ROLES.ADMIN || hasPermission(user, PERMISSIONS.LIBRARY_MANAGE) || item.authorId === user?.id) && (
+                    <WaterPillButton
+                      size="sm"
+                      variant="danger"
+                      onClick={() => setDeleteTarget(item)}
+                      title="Delete Starter"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </WaterPillButton>
+                  )}
                 </div>
               </div>
             </LiquidGlassCard>
@@ -212,6 +225,23 @@ export default function MobileStarterLibraryPage() {
       >
         {explorerItem && <LibraryFolderExplorer item={explorerItem} />}
       </GlassModal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Starter Package"
+        message={`Delete "${deleteTarget?.title || ''}" from the Mobile Starter Library?`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          try {
+            await runAction(service.deleteLibraryItem, user, deleteTarget.id);
+            toast.success('Starter Deleted', deleteTarget.title);
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
     </div>
   );
 }

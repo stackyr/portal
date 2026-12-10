@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { CalendarCheck, Clock, LogIn, LogOut } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { CalendarCheck, Clock, LogIn, LogOut, Trash2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { useToast } from '../../contexts/ToastContext';
@@ -11,6 +11,7 @@ import LiquidGlassCard from '../../components/glass/LiquidGlassCard';
 import WaterPillButton from '../../components/glass/WaterPillButton';
 import DataTable from '../../components/tables/DataTable';
 import Badge from '../../components/ui/Badge';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
 
 export default function AttendanceManagement() {
@@ -20,6 +21,7 @@ export default function AttendanceManagement() {
 
   const canManageAll = hasPermission(user, PERMISSIONS.ATTENDANCE_MANAGE);
   const isFetching = useFetchLoading([], 240, false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const todayStr = new Date().toISOString().slice(0, 10);
   const todayMine = db.attendance.find((a) => a.userId === user.id && a.date === todayStr);
 
@@ -59,6 +61,21 @@ export default function AttendanceManagement() {
     { key: 'checkOut', label: 'Check Out', render: (r) => r.checkOut || 'Active' },
     { key: 'hours', label: 'Hours', sortable: true, render: (r) => (r.hours ? `${r.hours} hrs` : '—') },
     { key: 'status', label: 'Status', render: (r) => <Badge>{r.status}</Badge> },
+    ...(canManageAll
+      ? [
+          {
+            key: 'actions',
+            label: 'Actions',
+            render: (r) => (
+              <div onClick={(e) => e.stopPropagation()}>
+                <WaterPillButton size="sm" variant="danger" onClick={() => setDeleteTarget(r)} title="Delete Attendance Log">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </WaterPillButton>
+              </div>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -138,6 +155,23 @@ export default function AttendanceManagement() {
         data={visibleRecords}
         searchableKeys={['employeeName', 'date', 'status']}
         searchPlaceholder="Search attendance logs..."
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Attendance Record"
+        message={`Delete attendance log for ${deleteTarget?.employeeName || ''} on ${formatDate(deleteTarget?.date)}?`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          try {
+            await runAction(service.deleteAttendance, user, deleteTarget.id);
+            toast.success('Attendance Deleted', `${deleteTarget.employeeName} (${formatDate(deleteTarget.date)})`);
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
       />
     </div>
   );

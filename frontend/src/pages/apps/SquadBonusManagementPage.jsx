@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Award, CheckCircle2 } from 'lucide-react';
+import { Award, CheckCircle2, Trash2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { useToast } from '../../contexts/ToastContext';
@@ -8,6 +8,7 @@ import { hasPermission, PERMISSIONS } from '../../utils/permissions';
 import PageHeader from '../../components/shared/PageHeader';
 import LiquidGlassCard from '../../components/glass/LiquidGlassCard';
 import WaterPillButton from '../../components/glass/WaterPillButton';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import DataTable from '../../components/tables/DataTable';
 import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
 import Badge from '../../components/ui/Badge';
@@ -20,6 +21,7 @@ export default function SquadBonusManagementPage() {
   const { toast } = useToast();
 
   const canConfigure = hasPermission(user, PERMISSIONS.BONUS_CONFIGURE);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const isFetching = useFetchLoading([], 240, false);
   const [generatingBonus, wrapGenerateBonus] = useAsyncSubmit();
   const [form, setForm] = useState({
@@ -55,6 +57,26 @@ export default function SquadBonusManagementPage() {
     { key: 'perMemberINR', label: 'Per Member', render: (r) => formatINR(r.perMemberINR) },
     { key: 'status', label: 'Status', render: (r) => <Badge tone="emerald">{r.status}</Badge> },
     { key: 'createdAt', label: 'Date', render: (r) => formatDate(r.createdAt) },
+    ...(canConfigure
+      ? [
+          {
+            key: 'actions',
+            label: 'Actions',
+            render: (r) => (
+              <div onClick={(e) => e.stopPropagation()}>
+                <WaterPillButton
+                  size="sm"
+                  variant="danger"
+                  onClick={() => setDeleteTarget(r)}
+                  title="Delete Bonus Record"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </WaterPillButton>
+              </div>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -107,6 +129,22 @@ export default function SquadBonusManagementPage() {
       )}
 
       <DataTable loading={isFetching} columns={columns} data={rows} searchableKeys={['appName', 'month', 'bonusRuleLabel']} />
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Squad Bonus"
+        message={`Delete bonus pool record for ${deleteTarget?.appName || ''} (${deleteTarget?.month || ''} ${deleteTarget?.year || ''})?`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          try {
+            await runAction(service.deleteAppBonus, user, deleteTarget.id);
+            toast.success('Bonus Deleted', `${deleteTarget.appName} (${deleteTarget.month})`);
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
     </div>
   );
 }

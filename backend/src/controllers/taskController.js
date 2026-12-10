@@ -268,3 +268,24 @@ export const addTaskComment = asyncHandler(async (req, res) => {
 
   return res.status(201).json({ data: task.toJSON(), message: 'Comment added.' });
 });
+
+export const deleteTask = asyncHandler(async (req, res) => {
+  const task = await Task.findById(req.params.id);
+  if (!task) throw new ApiError(404, 'Task not found.');
+
+  await Task.deleteOne({ _id: task.id });
+  if (task.workspaceId) {
+    await recalcWorkspaceProgress(task.workspaceId);
+  }
+
+  await appendAudit({
+    actor: req.user,
+    action: 'TASK_DELETED',
+    resourceType: 'Task',
+    resourceId: task.id,
+    metadata: `Deleted task "${task.title}"`,
+    req,
+  });
+
+  return res.json({ data: { id: task.id, deleted: true }, message: 'Task deleted.' });
+});

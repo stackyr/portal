@@ -83,3 +83,26 @@ export const reviewLeave = asyncHandler(async (req, res) => {
 
   return res.json({ data: leave.toJSON(), message: `Leave marked ${decision}.` });
 });
+
+export const deleteLeaveRequest = asyncHandler(async (req, res) => {
+  const leave = await LeaveRequest.findById(req.params.id);
+  if (!leave) throw new ApiError(404, 'Leave request not found.');
+
+  const isOwnerPending = leave.userId === req.user.id && leave.status === 'PENDING';
+  const canApprove = hasPermission(req.user, PERMISSIONS.LEAVE_APPROVE);
+  if (!isOwnerPending && !canApprove) {
+    throw new ApiError(403, 'Permission denied to delete this leave request.');
+  }
+
+  await LeaveRequest.deleteOne({ _id: leave.id });
+  await appendAudit({
+    actor: req.user,
+    action: 'LEAVE_DELETED',
+    resourceType: 'LeaveRequest',
+    resourceId: leave.id,
+    metadata: `Deleted leave request for ${leave.employeeName} (${leave.fromDate} - ${leave.toDate})`,
+    req,
+  });
+
+  return res.json({ data: { id: leave.id, deleted: true }, message: 'Leave request deleted.' });
+});

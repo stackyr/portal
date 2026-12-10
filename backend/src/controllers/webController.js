@@ -1,4 +1,4 @@
-import { uploadObject } from '../config/storage.js';
+import { deleteObject, uploadObject } from '../config/storage.js';
 import { ApiError } from '../middleware/errorHandler.js';
 import { ClientIntake, CompanySettings, Document, Quotation, Workspace } from '../models/index.js';
 import { appendAudit } from '../services/auditService.js';
@@ -295,4 +295,64 @@ export const updateDocumentStatus = asyncHandler(async (req, res) => {
   });
 
   return res.json({ data: doc.toJSON(), message: `Document marked ${status}.` });
+});
+
+export const deleteClientIntake = asyncHandler(async (req, res) => {
+  assertWebAccess(req.user);
+  const intake = await ClientIntake.findById(req.params.id);
+  if (!intake) throw new ApiError(404, 'Client intake not found.');
+
+  await ClientIntake.deleteOne({ _id: intake.id });
+  await appendAudit({
+    actor: req.user,
+    action: 'CLIENT_INTAKE_DELETED',
+    resourceType: 'ClientIntake',
+    resourceId: intake.id,
+    metadata: `Deleted client intake for ${intake.clientName}`,
+    req,
+  });
+
+  return res.json({ data: { id: intake.id, deleted: true }, message: 'Client intake deleted.' });
+});
+
+export const deleteQuotation = asyncHandler(async (req, res) => {
+  assertWebAccess(req.user);
+  const q = await Quotation.findById(req.params.id);
+  if (!q) throw new ApiError(404, 'Quotation not found.');
+
+  await Quotation.deleteOne({ _id: q.id });
+  await appendAudit({
+    actor: req.user,
+    action: 'QUOTATION_DELETED',
+    resourceType: 'Quotation',
+    resourceId: q.id,
+    metadata: `Deleted quotation "${q.projectTitle}" (${q.clientName})`,
+    req,
+  });
+
+  return res.json({ data: { id: q.id, deleted: true }, message: 'Quotation deleted.' });
+});
+
+export const deleteDocument = asyncHandler(async (req, res) => {
+  assertWebAccess(req.user);
+  const doc = await Document.findById(req.params.id);
+  if (!doc) throw new ApiError(404, 'Document not found.');
+
+  for (const v of doc.versions || []) {
+    if (v.storageKey) {
+      await deleteObject(v.storageKey, 'raw').catch(() => {});
+    }
+  }
+  await Document.deleteOne({ _id: doc.id });
+
+  await appendAudit({
+    actor: req.user,
+    action: 'DOCUMENT_DELETED',
+    resourceType: 'Document',
+    resourceId: doc.id,
+    metadata: `Deleted document "${doc.title}"`,
+    req,
+  });
+
+  return res.json({ data: { id: doc.id, deleted: true }, message: 'Document deleted.' });
 });

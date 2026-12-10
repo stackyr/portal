@@ -108,6 +108,17 @@ export default function PersonalDashboard() {
       'November',
       'December',
     ];
+    const parseYearMonth = (raw) => {
+      const str = String(raw || '').trim();
+      const isoPrefix = str.match(/^(\d{4})-(\d{2})/);
+      if (isoPrefix) {
+        return { year: Number(isoPrefix[1]), monthIndex: Number(isoPrefix[2]) - 1 };
+      }
+      const d = new Date(str);
+      if (Number.isNaN(d.getTime())) return null;
+      return { year: d.getFullYear(), monthIndex: d.getMonth() };
+    };
+
     const now = new Date();
     const trailingMonths = Array.from({ length: 5 }, (_, idx) => {
       const d = new Date(now.getFullYear(), now.getMonth() - (4 - idx), 1);
@@ -122,8 +133,8 @@ export default function PersonalDashboard() {
       const appRecords = (db.appRevenues || []).filter(
         (r) => r.month === monthName && (!r.year || Number(r.year) === year)
       );
-      const appRev = appRecords.reduce((s, r) => s + calculateAppMargin(r).totalRevenue, 0);
-      const appExp = appRecords.reduce((s, r) => s + calculateAppMargin(r).totalExpenses, 0);
+      const rawAppRev = appRecords.reduce((s, r) => s + calculateAppMargin(r).totalRevenue, 0);
+      const rawAppExp = appRecords.reduce((s, r) => s + calculateAppMargin(r).totalExpenses, 0);
 
       const webRev =
         division === 'APPS'
@@ -131,12 +142,8 @@ export default function PersonalDashboard() {
           : (db.quotations || [])
               .filter((q) => {
                 if (q.status !== 'APPROVED') return false;
-                const ref = new Date(q.approvedAt || q.createdAt);
-                return (
-                  !Number.isNaN(ref.getTime()) &&
-                  ref.getMonth() === monthIndex &&
-                  ref.getFullYear() === year
-                );
+                const ym = parseYearMonth(q.approvedAt || q.createdAt);
+                return Boolean(ym && ym.monthIndex === monthIndex && ym.year === year);
               })
               .reduce((s, q) => s + (Number(q.totalINR) || 0), 0);
 
@@ -150,13 +157,17 @@ export default function PersonalDashboard() {
         )
         .reduce((s, p) => s + (Number(p.netPayable) || 0), 0);
 
-      const totalRev = (division === 'WEB' ? 0 : appRev) + webRev;
-      const totalExp = (division === 'WEB' ? 0 : appExp) + payrollExp;
+      const appRev = division === 'WEB' ? 0 : rawAppRev;
+      const appExp = division === 'WEB' ? 0 : rawAppExp;
+      const totalRev = appRev + webRev;
+      const totalExp = appExp + payrollExp;
       return {
         month: monthName.slice(0, 3),
         Revenue: totalRev,
         Expenses: totalExp,
         Margin: totalRev - totalExp,
+        appRev,
+        webRev,
       };
     });
   }, [db.appRevenues, db.quotations, db.payrolls, division]);
@@ -178,12 +189,23 @@ export default function PersonalDashboard() {
     const pendingLeaves = (db.leaves || []).filter((l) => l.status === 'PENDING').length;
 
     if (user?.role === ROLES.FOUNDER) {
-      const latestRev = financialSeries[financialSeries.length - 1]?.Revenue || 0;
+      const latestPoint = financialSeries[financialSeries.length - 1] || {};
+      const latestRev = latestPoint.Revenue || 0;
+      const latestWebRev = latestPoint.webRev || 0;
+      const latestAppRev = latestPoint.appRev || 0;
       const prevRev = financialSeries[financialSeries.length - 2]?.Revenue || 0;
       const revTrend =
         prevRev > 0
           ? `${latestRev >= prevRev ? '+' : ''}${(((latestRev - prevRev) / prevRev) * 100).toFixed(1)}%`
           : undefined;
+      const revSub =
+        latestRev <= 0
+          ? 'No revenue logged'
+          : division === 'ALL'
+          ? `Quotes ${formatINR(latestWebRev, { compact: true })} • Apps ${formatINR(latestAppRev, { compact: true })}`
+          : division === 'WEB'
+          ? 'Approved Web quotes'
+          : 'AdMob & Play IAP';
       return [
         { label: 'Total Employees', value: db.users.length, sub: `${activeEmployees} active`, icon: Users, to: '/employees' },
         {
@@ -196,10 +218,13 @@ export default function PersonalDashboard() {
         {
           label: 'Monthly Revenue',
           value: formatINR(latestRev, { compact: true }),
-          sub: latestRev > 0 ? 'Approved quotes & apps' : 'No revenue logged',
+          sub: revSub,
           ...(revTrend ? { trend: revTrend } : {}),
           icon: TrendingUp,
-          to: division === 'WEB' ? '/web/quotations' : '/apps/revenue',
+          to:
+            division === 'WEB' || (division === 'ALL' && latestWebRev > 0 && latestAppRev === 0)
+              ? '/web/quotations'
+              : '/apps/revenue',
         },
         {
           label: 'Pending Approvals',

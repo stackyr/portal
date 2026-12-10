@@ -6,6 +6,9 @@ import {
   createClientIntake,
   createDocument,
   createQuotation,
+  deleteClientIntake,
+  deleteDocument,
+  deleteQuotation,
   listClientIntakes,
   listDocuments,
   listQuotations,
@@ -46,6 +49,15 @@ router.post(
     }),
   }),
   createClientIntake
+);
+
+router.delete(
+  '/intakes/:id',
+  requireAnyPermission(
+    [PERMISSIONS.WORKSPACE_MANAGE, PERMISSIONS.QUOTATION_APPROVE],
+    'Unauthorized to delete client intakes.'
+  ),
+  deleteClientIntake
 );
 
 // Quotations
@@ -95,6 +107,15 @@ router.patch(
   reviewQuotation
 );
 
+router.delete(
+  '/quotations/:id',
+  requirePermission(
+    PERMISSIONS.QUOTATION_APPROVE,
+    'Only Founder or Admin can delete quotations.'
+  ),
+  deleteQuotation
+);
+
 // Client Documents
 router.get('/documents', listDocuments);
 router.post(
@@ -134,6 +155,15 @@ router.patch(
     }),
   }),
   updateDocumentStatus
+);
+
+router.delete(
+  '/documents/:id',
+  requireAnyPermission(
+    [PERMISSIONS.DOCUMENT_REVIEW, PERMISSIONS.WORKSPACE_MANAGE],
+    'Only Admin or Founder can delete documents.'
+  ),
+  deleteDocument
 );
 
 export default router;

@@ -1,11 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Rocket, Timer, TrendingUp } from 'lucide-react';
+import { ArrowLeft, Rocket, Timer, Trash2, TrendingUp } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
+import { useToast } from '../../contexts/ToastContext';
 import { formatINR } from '../../utils/calculations';
+import { hasPermission, PERMISSIONS } from '../../utils/permissions';
 import PageHeader from '../../components/shared/PageHeader';
 import LiquidGlassCard from '../../components/glass/LiquidGlassCard';
 import WaterPillButton from '../../components/glass/WaterPillButton';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import Badge from '../../components/ui/Badge';
 import { DetailPageSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
@@ -13,8 +17,12 @@ import { useFetchLoading } from '../../hooks/useFetchLoading';
 export default function AppDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { db } = useData();
+  const { user } = useAuth();
+  const { db, runAction, service } = useData();
+  const { toast } = useToast();
   const isFetching = useFetchLoading([id], 240, false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const canManageApp = hasPermission(user, PERMISSIONS.APP_MANAGE);
 
   if (isFetching) {
     return <DetailPageSkeleton showAvatar={false} />;
@@ -46,6 +54,11 @@ export default function AppDetailsPage() {
             <WaterPillButton onClick={() => navigate('/apps/pipeline')}>
               <Rocket className="w-4 h-4" /> Release Pipeline
             </WaterPillButton>
+            {canManageApp && (
+              <WaterPillButton variant="danger" onClick={() => setDeleteOpen(true)}>
+                <Trash2 className="w-4 h-4" /> Delete App
+              </WaterPillButton>
+            )}
           </>
         }
       />
@@ -85,6 +98,23 @@ export default function AppDetailsPage() {
           )}
         </LiquidGlassCard>
       </div>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title="Delete App Project"
+        message={`Delete "${app.name}" along with its testing logs, revenue history, and bonus pools?`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          try {
+            await runAction(service.deleteApp, user, app.id);
+            toast.success('App Deleted', app.name);
+            navigate('/apps/studio');
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
     </div>
   );
 }

@@ -142,3 +142,24 @@ export const updateWorkspace = asyncHandler(async (req, res) => {
 
   return res.json({ data: json, message: 'Workspace updated.' });
 });
+
+export const deleteWorkspace = asyncHandler(async (req, res) => {
+  const ws = await Workspace.findById(req.params.id);
+  if (!ws) throw new ApiError(404, 'Workspace not found.');
+
+  await Promise.all([
+    Workspace.deleteOne({ _id: ws.id }),
+    Task.deleteMany({ workspaceId: ws.id }),
+  ]);
+
+  await appendAudit({
+    actor: req.user,
+    action: 'WORKSPACE_DELETED',
+    resourceType: 'WorkspaceGroup',
+    resourceId: ws.id,
+    metadata: `Deleted workspace "${ws.name}" (${ws.division}) and child tasks`,
+    req,
+  });
+
+  return res.json({ data: { id: ws.id, deleted: true }, message: 'Workspace deleted.' });
+});

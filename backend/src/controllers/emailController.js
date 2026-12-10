@@ -244,3 +244,11 @@ export const sendDiagnosticTestEmail = asyncHandler(async (req, res) => {
     message: `Test email sent via ${verified.provider}.`,
   });
 });
+
+export const deleteEmailLog = asyncHandler(async (req, res) => {
+  const entry = await EmailLog.findById(req.params.id);
+  if (!entry) throw new ApiError(404, 'Email log entry not found.');
+
+  await EmailLog.deleteOne({ _id: entry.id });
+  return res.json({ data: { id: entry.id, deleted: true }, message: 'Email log deleted.' });
+});

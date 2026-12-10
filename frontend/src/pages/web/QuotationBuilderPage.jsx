@@ -9,6 +9,7 @@ import { hasPermission, PERMISSIONS } from '../../utils/permissions';
 import PageHeader from '../../components/shared/PageHeader';
 import LiquidGlassCard from '../../components/glass/LiquidGlassCard';
 import WaterPillButton from '../../components/glass/WaterPillButton';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import GlassModal from '../../components/modals/GlassModal';
 import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
 import Badge from '../../components/ui/Badge';
@@ -22,6 +23,7 @@ export default function QuotationBuilderPage() {
   const { toast } = useToast();
 
   const canApprove = hasPermission(user, PERMISSIONS.QUOTATION_APPROVE);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const canCreate = hasPermission(user, PERMISSIONS.QUOTATION_CREATE);
   const isFetching = useFetchLoading([], 250, false);
   const [savingQuote, wrapSaveQuote] = useAsyncSubmit();
@@ -161,6 +163,17 @@ export default function QuotationBuilderPage() {
                   </WaterPillButton>
                 </>
               )}
+
+              {canApprove && (
+                <WaterPillButton
+                  size="sm"
+                  variant="danger"
+                  onClick={() => setDeleteTarget(q)}
+                  title="Delete Quotation"
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> Delete
+                </WaterPillButton>
+              )}
             </div>
           </LiquidGlassCard>
           ))}
@@ -225,6 +238,23 @@ export default function QuotationBuilderPage() {
           </div>
         </form>
       </GlassModal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Quotation"
+        message={`Delete quotation "${deleteTarget?.id || ''}" (${deleteTarget?.projectTitle || ''})? This cannot be undone.`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          try {
+            await runAction(service.deleteQuotation, user, deleteTarget.id);
+            toast.success('Quotation Deleted', deleteTarget.id);
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
     </div>
   );
 }

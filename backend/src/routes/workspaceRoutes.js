@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import {
   createWorkspace,
+  deleteWorkspace,
   getWorkspaceById,
   listWorkspaces,
   updateWorkspace,
@@ -36,5 +37,10 @@ router.post(
 );
 
 router.patch('/:id', updateWorkspace);
+router.delete(
+  '/:id',
+  requirePermission(PERMISSIONS.WORKSPACE_MANAGE, 'Only Admin or Founder can delete workspaces.'),
+  deleteWorkspace
+);
 
 export default router;

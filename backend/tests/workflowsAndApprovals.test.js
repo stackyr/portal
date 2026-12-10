@@ -195,4 +195,141 @@ describe('Task Review Gate, Approvals Queue, Web & Apps Workflows', () => {
     expect(dlRes.status).toBe(200);
     expect(dlRes.headers['content-type']).toContain('application/zip');
   });
+
+  it('enforces RBAC & cascades cleanly across DELETE endpoints while blocking PAID payroll deletion', async () => {
+    const founder = await loginAs('aarav@stackyr.io');
+    const webAdmin = await loginAs('vikram@stackyr.io');
+    const appsAdmin = await loginAs('karan@stackyr.io');
+    const hr = await loginAs('neha@stackyr.io');
+    const staff = await loginAs('ananya@stackyr.io');
+    const payout = await loginAs('riya@stackyr.io');
+
+    // 1. Workspace + child task cascade delete & Staff RBAC guard
+    const wsRes = await webAdmin.post('/api/v1/workspaces').send({
+      name: 'Temp Delete Workspace',
+      division: 'WEB',
+      description: 'Cascade test workspace',
+    });
+    expect(wsRes.status).toBe(201);
+    const wsId = wsRes.body.data.id;
+
+    const taskRes = await webAdmin.post('/api/v1/tasks').send({
+      workspaceId: wsId,
+      title: 'Temp Cascade Task',
+      assignedTo: 'usr_staff_web',
+      priority: 'LOW',
+    });
+    expect(taskRes.status).toBe(201);
+
+    const staffDelTask = await staff.delete(`/api/v1/tasks/${taskRes.body.data.id}`);
+    expect(staffDelTask.status).toBe(403);
+
+    const staffDelWs = await staff.delete(`/api/v1/workspaces/${wsId}`);
+    expect(staffDelWs.status).toBe(403);
+
+    const adminDelWs = await webAdmin.delete(`/api/v1/workspaces/${wsId}`);
+    expect(adminDelWs.status).toBe(200);
+
+    const snapAfterWs = await founder.get('/api/v1/bootstrap/state');
+    expect(snapAfterWs.status).toBe(200);
+    expect(snapAfterWs.body.data.workspaces.some((w) => w.id === wsId)).toBe(false);
+    expect(snapAfterWs.body.data.tasks.some((t) => t.id === taskRes.body.data.id)).toBe(false);
+
+    // 2. Client intake & Quotation delete (only Founder/QUOTATION_APPROVE)
+    const intakeRes = await webAdmin.post('/api/v1/web/intakes').send({
+      clientName: 'Delete Me Co',
+      email: 'del@example.com',
+      businessCategory: 'Retail',
+      requirements: 'Test delete flow',
+    });
+    expect(intakeRes.status).toBe(201);
+    const intakeId = intakeRes.body.data.intake.id;
+
+    const qRes = await webAdmin.post('/api/v1/web/quotations').send({
+      workspaceId: intakeRes.body.data.workspace.id,
+      projectTitle: 'Delete Me Quote',
+      clientName: 'Delete Me Co',
+      items: [{ id: 'i1', name: 'UI', quantity: 1, unitPrice: 50000 }],
+    });
+    expect(qRes.status).toBe(201);
+    const quoteId = qRes.body.data.id;
+
+    expect((await staff.delete(`/api/v1/web/quotations/${quoteId}`)).status).toBe(403);
+    expect((await founder.delete(`/api/v1/web/quotations/${quoteId}`)).status).toBe(200);
+    expect((await webAdmin.delete(`/api/v1/web/intakes/${intakeId}`)).status).toBe(200);
+
+    // 3. App cascade delete (app + app revenue)
+    const appRes = await appsAdmin.post('/api/v1/apps').send({
+      workspaceId: 'ws_apps_1',
+      name: 'Temp App Delete',
+      packageName: 'io.stackyr.tempdelete',
+      platform: 'Flutter',
+    });
+    expect(appRes.status).toBe(201);
+    const appId = appRes.body.data.id;
+
+    const revRes = await appsAdmin.post('/api/v1/apps/revenues').send({
+      appId,
+      month: 'March',
+      year: 2027,
+      admobINR: 10000,
+      iapINR: 5000,
+    });
+    expect(revRes.status).toBe(201);
+
+    expect((await staff.delete(`/api/v1/apps/${appId}`)).status).toBe(403);
+    expect((await appsAdmin.delete(`/api/v1/apps/${appId}`)).status).toBe(200);
+
+    const snapAfterApp = await founder.get('/api/v1/bootstrap/state');
+    expect(snapAfterApp.status).toBe(200);
+    expect(snapAfterApp.body.data.apps.some((a) => a.id === appId)).toBe(false);
+    expect(snapAfterApp.body.data.appRevenues.some((r) => r.appId === appId)).toBe(false);
+
+    // 4. Payroll delete (allowed for unpaid, blocked for PAID)
+    const draftPay = await hr.post('/api/v1/payrolls').send({
+      staffId: 'usr_staff_web',
+      month: 'March',
+      year: 2027,
+      baseAmount: 60000,
+    });
+    expect(draftPay.status).toBe(201);
+    expect((await hr.delete(`/api/v1/payrolls/${draftPay.body.data.id}`)).status).toBe(200);
+
+    const paidDraft = await hr.post('/api/v1/payrolls').send({
+      staffId: 'usr_staff_web',
+      month: 'April',
+      year: 2027,
+      baseAmount: 60000,
+      submitForReview: true,
+    });
+    expect(paidDraft.status).toBe(201);
+    const paidId = paidDraft.body.data.id;
+    expect((await founder.patch(`/api/v1/payrolls/${paidId}/status`).send({ nextStatus: 'READY_FOR_PAYOUT' })).status).toBe(200);
+    expect((await payout.post(`/api/v1/payrolls/${paidId}/disburse`).send({ transactionId: 'UTR-DEL-GUARD-1' })).status).toBe(200);
+    expect((await founder.delete(`/api/v1/payrolls/${paidId}`)).status).toBe(400);
+
+    // 5. Leave delete (owner can delete while PENDING) & Employee delete RBAC
+    const leaveRes = await staff.post('/api/v1/leaves').send({
+      leaveType: 'CASUAL',
+      fromDate: '2027-05-01',
+      toDate: '2027-05-02',
+      reason: 'Personal errand',
+    });
+    expect(leaveRes.status).toBe(201);
+    expect((await staff.delete(`/api/v1/leaves/${leaveRes.body.data.id}`)).status).toBe(200);
+
+    // Employee delete: only Founder, never self or another Founder
+    expect((await webAdmin.delete('/api/v1/employees/usr_staff_web')).status).toBe(403);
+    expect((await founder.delete('/api/v1/employees/usr_founder')).status).toBe(400);
+
+    const newEmp = await hr.post('/api/v1/employees').send({
+      name: 'Temp Intern',
+      email: 'tempintern@stackyr.io',
+      designation: 'QA Intern',
+      role: 'STAFF',
+      division: 'WEB',
+    });
+    expect(newEmp.status).toBe(201);
+    expect((await founder.delete(`/api/v1/employees/${newEmp.body.data.id}`)).status).toBe(200);
+  });
 });

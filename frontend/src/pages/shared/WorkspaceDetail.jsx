@@ -11,6 +11,7 @@ import {
   Plus,
   RotateCcw,
   Settings2,
+  Trash2,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
@@ -24,6 +25,7 @@ import WaterPillButton from '../../components/glass/WaterPillButton';
 import Tabs from '../../components/ui/Tabs';
 import Badge from '../../components/ui/Badge';
 import GlassModal from '../../components/modals/GlassModal';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import { GlassInput, GlassSelect, GlassTextarea } from '../../components/forms/FormControls';
 import { DetailPageSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
@@ -48,6 +50,8 @@ export default function WorkspaceDetail() {
   const [dragTaskId, setDragTaskId] = useState(null);
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
+  const [deleteWsOpen, setDeleteWsOpen] = useState(false);
+  const [deleteTaskTarget, setDeleteTaskTarget] = useState(null);
   const [wsForm, setWsForm] = useState({
     stage: workspace?.stage || 'ACTIVE_DEVELOPMENT',
     status: workspace?.status || 'IN_PROGRESS',
@@ -82,6 +86,7 @@ export default function WorkspaceDetail() {
   }
 
   const canManageTasks = hasPermission(user, PERMISSIONS.TASK_MANAGE);
+  const canManageWorkspace = hasPermission(user, PERMISSIONS.WORKSPACE_MANAGE);
   const isReviewer =
     user?.role === ROLES.FOUNDER ||
     user?.role === ROLES.ADMIN ||
@@ -171,6 +176,11 @@ export default function WorkspaceDetail() {
             {canManageTasks && (
               <WaterPillButton onClick={() => setTaskModalOpen(true)}>
                 <Plus className="w-4 h-4" /> New Task
+              </WaterPillButton>
+            )}
+            {canManageWorkspace && (
+              <WaterPillButton variant="danger" onClick={() => setDeleteWsOpen(true)}>
+                <Trash2 className="w-4 h-4" /> Delete Workspace
               </WaterPillButton>
             )}
           </>
@@ -307,6 +317,16 @@ export default function WorkspaceDetail() {
                               <option value="DONE">Stage: Done (Approved)</option>
                             )}
                           </select>
+                          {canManageTasks && (
+                            <WaterPillButton
+                              size="sm"
+                              variant="danger"
+                              className="w-full"
+                              onClick={() => setDeleteTaskTarget(task)}
+                            >
+                              <Trash2 className="w-3 h-3" /> Delete Task
+                            </WaterPillButton>
+                          )}
                         </div>
                       </div>
                     );
@@ -441,6 +461,40 @@ export default function WorkspaceDetail() {
           </div>
         </form>
       </GlassModal>
+
+      <ConfirmDialog
+        open={deleteWsOpen}
+        onClose={() => setDeleteWsOpen(false)}
+        title="Delete Workspace"
+        message={`Delete "${workspace.name}" and all ${tasks.length} task(s)? This cannot be undone.`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          try {
+            await runAction(service.deleteWorkspace, user, workspace.id);
+            toast.success('Workspace Deleted', workspace.name);
+            navigate('/workspaces');
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTaskTarget)}
+        onClose={() => setDeleteTaskTarget(null)}
+        title="Delete Task"
+        message={`Delete task "${deleteTaskTarget?.title || ''}"?`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          if (!deleteTaskTarget) return;
+          try {
+            await runAction(service.deleteTask, user, deleteTaskTarget.id);
+            toast.success('Task Deleted', deleteTaskTarget.title);
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
     </div>
   );
 }

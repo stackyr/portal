@@ -1,6 +1,6 @@
 import path from 'node:path';
 import JSZip from 'jszip';
-import { getObjectBuffer, uploadObject } from '../config/storage.js';
+import { deleteObject, getObjectBuffer, uploadObject } from '../config/storage.js';
 import { ApiError } from '../middleware/errorHandler.js';
 import { LibraryItem } from '../models/index.js';
 import { appendAudit } from '../services/auditService.js';
@@ -350,4 +350,34 @@ export const downloadLibraryItem = asyncHandler(async (req, res) => {
   res.setHeader('Content-Type', 'application/zip');
   res.setHeader('Content-Disposition', `attachment; filename="${safeSlug || 'module'}.zip"`);
   return res.send(buffer);
+});
+
+export const deleteLibraryItem = asyncHandler(async (req, res) => {
+  const item = await LibraryItem.findById(req.params.id);
+  if (!item) throw new ApiError(404, 'Library item not found.');
+
+  const canDelete =
+    req.user.role === ROLES.FOUNDER ||
+    req.user.role === ROLES.ADMIN ||
+    hasPermission(req.user, PERMISSIONS.LIBRARY_MANAGE) ||
+    item.authorId === req.user.id;
+  if (!canDelete) {
+    throw new ApiError(403, 'Permission denied to delete this library item.');
+  }
+
+  if (item.zipPackage?.storageKey) {
+    await deleteObject(item.zipPackage.storageKey, 'raw').catch(() => {});
+  }
+  await LibraryItem.deleteOne({ _id: item.id });
+
+  await appendAudit({
+    actor: req.user,
+    action: 'LIBRARY_ITEM_DELETED',
+    resourceType: 'LibraryItem',
+    resourceId: item.id,
+    metadata: `Deleted library item "${item.title}" (${item.division})`,
+    req,
+  });
+
+  return res.json({ data: { id: item.id, deleted: true }, message: 'Library item deleted.' });
 });

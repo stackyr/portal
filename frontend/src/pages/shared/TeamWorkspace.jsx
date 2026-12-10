@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, Layers, Plus, Users } from 'lucide-react';
+import { Calendar, Layers, Plus, Trash2, Users } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { useDivision } from '../../contexts/DivisionContext';
@@ -11,6 +11,7 @@ import PageHeader from '../../components/shared/PageHeader';
 import LiquidGlassCard from '../../components/glass/LiquidGlassCard';
 import WaterPillButton from '../../components/glass/WaterPillButton';
 import GlassModal from '../../components/modals/GlassModal';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import { GlassInput, GlassSelect, GlassTextarea } from '../../components/forms/FormControls';
 import SearchInput from '../../components/ui/SearchInput';
 import Badge from '../../components/ui/Badge';
@@ -29,6 +30,7 @@ export default function TeamWorkspace() {
   const canCreate = hasPermission(user, PERMISSIONS.WORKSPACE_MANAGE);
   const [query, setQuery] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const isFetching = useFetchLoading([], 260);
   const [creatingWorkspace, wrapCreateWorkspace] = useAsyncSubmit();
 
@@ -151,7 +153,21 @@ export default function TeamWorkspace() {
                       <Calendar className="w-3.5 h-3.5" /> {formatDate(ws.deadline)}
                     </span>
                   </div>
-                  <div className="text-[11px] text-[var(--text-secondary)]">Lead: {leader?.name || 'Assigned'}</div>
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
+                    <span>Lead: {leader?.name || 'Assigned'}</span>
+                    {canCreate && (
+                      <WaterPillButton
+                        size="sm"
+                        variant="danger"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteTarget(ws);
+                        }}
+                      >
+                        <Trash2 className="w-3 h-3" /> Delete
+                      </WaterPillButton>
+                    )}
+                  </div>
                 </div>
               </LiquidGlassCard>
             );
@@ -244,6 +260,23 @@ export default function TeamWorkspace() {
           </div>
         </form>
       </GlassModal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Workspace"
+        message={`Delete workspace "${deleteTarget?.name || ''}" and all of its tasks? This cannot be undone.`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          try {
+            await runAction(service.deleteWorkspace, user, deleteTarget.id);
+            toast.success('Workspace Deleted', deleteTarget.name);
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
     </div>
   );
 }

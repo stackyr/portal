@@ -2,11 +2,12 @@ import { Router } from 'express';
 import { z } from 'zod';
 import {
   createPayrollDraft,
+  deletePayroll,
   disbursePayout,
   listPayrolls,
   transitionPayrollStatus,
 } from '../controllers/payrollController.js';
-import { authenticate, requirePermission } from '../middleware/auth.js';
+import { authenticate, requireAnyPermission, requirePermission } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { PERMISSIONS } from '../utils/permissions.js';
 
@@ -67,6 +68,15 @@ router.post(
     }),
   }),
   disbursePayout
+);
+
+router.delete(
+  '/:id',
+  requireAnyPermission(
+    [PERMISSIONS.PAYROLL_APPROVE, PERMISSIONS.PAYROLL_DRAFT],
+    'Only HR or Founder can delete payroll records.'
+  ),
+  deletePayroll
 );
 
 export default router;

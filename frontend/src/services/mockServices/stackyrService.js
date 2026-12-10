@@ -1486,6 +1486,124 @@ export const stackyrService = {
     saveDb(db);
     return db.companySettings.defaultThemeConfig;
   },
+
+  deleteEmployee(actor, employeeId) {
+    if (!actor || actor.role !== ROLES.FOUNDER) throw new Error('Only Founder can remove employees.');
+    if (actor.id === employeeId) throw new Error('Cannot delete your own active Founder account.');
+    const db = loadDb();
+    db.users = (db.users || []).filter((u) => u.id !== employeeId);
+    saveDb(db);
+    return { id: employeeId, deleted: true };
+  },
+
+  deleteAttendance(actor, attendanceId) {
+    if (!hasPermission(actor, PERMISSIONS.ATTENDANCE_MANAGE)) throw new Error('Permission denied.');
+    const db = loadDb();
+    db.attendance = (db.attendance || []).filter((a) => a.id !== attendanceId);
+    saveDb(db);
+    return { id: attendanceId, deleted: true };
+  },
+
+  deleteLeave(actor, leaveId) {
+    const db = loadDb();
+    const target = (db.leaves || []).find((l) => l.id === leaveId);
+    if (!target) throw new Error('Leave request not found.');
+    const canDel = (target.userId === actor?.id && target.status === 'PENDING') || hasPermission(actor, PERMISSIONS.LEAVE_APPROVE);
+    if (!canDel) throw new Error('Permission denied.');
+    db.leaves = db.leaves.filter((l) => l.id !== leaveId);
+    saveDb(db);
+    return { id: leaveId, deleted: true };
+  },
+
+  deletePayroll(actor, payrollId) {
+    const db = loadDb();
+    const target = (db.payrolls || []).find((p) => p.id === payrollId);
+    if (!target) throw new Error('Payroll not found.');
+    if (target.status === 'PAID') throw new Error('Cannot delete a PAID payroll with disbursed UTR.');
+    db.payrolls = db.payrolls.filter((p) => p.id !== payrollId);
+    saveDb(db);
+    return { id: payrollId, deleted: true };
+  },
+
+  deleteWorkspace(actor, workspaceId) {
+    if (!hasPermission(actor, PERMISSIONS.WORKSPACE_MANAGE)) throw new Error('Permission denied.');
+    const db = loadDb();
+    db.workspaces = (db.workspaces || []).filter((w) => w.id !== workspaceId);
+    db.tasks = (db.tasks || []).filter((t) => t.workspaceId !== workspaceId);
+    saveDb(db);
+    return { id: workspaceId, deleted: true };
+  },
+
+  deleteTask(actor, taskId) {
+    if (!hasPermission(actor, PERMISSIONS.TASK_MANAGE)) throw new Error('Permission denied.');
+    const db = loadDb();
+    const target = (db.tasks || []).find((t) => t.id === taskId);
+    db.tasks = (db.tasks || []).filter((t) => t.id !== taskId);
+    if (target?.workspaceId) recalcWorkspaceProgress(db, target.workspaceId);
+    saveDb(db);
+    return { id: taskId, deleted: true };
+  },
+
+  deleteLibraryItem(_actor, itemId) {
+    const db = loadDb();
+    db.libraryItems = (db.libraryItems || []).filter((i) => i.id !== itemId);
+    saveDb(db);
+    return { id: itemId, deleted: true };
+  },
+
+  deleteClientIntake(_actor, intakeId) {
+    const db = loadDb();
+    db.clientIntakes = (db.clientIntakes || []).filter((i) => i.id !== intakeId);
+    saveDb(db);
+    return { id: intakeId, deleted: true };
+  },
+
+  deleteQuotation(actor, quotationId) {
+    if (!hasPermission(actor, PERMISSIONS.QUOTATION_APPROVE)) throw new Error('Permission denied.');
+    const db = loadDb();
+    db.quotations = (db.quotations || []).filter((q) => q.id !== quotationId);
+    saveDb(db);
+    return { id: quotationId, deleted: true };
+  },
+
+  deleteDocument(_actor, docId) {
+    const db = loadDb();
+    db.documents = (db.documents || []).filter((d) => d.id !== docId);
+    saveDb(db);
+    return { id: docId, deleted: true };
+  },
+
+  deleteApp(actor, appId) {
+    if (!hasPermission(actor, PERMISSIONS.APP_MANAGE)) throw new Error('Permission denied.');
+    const db = loadDb();
+    db.apps = (db.apps || []).filter((a) => a.id !== appId);
+    db.closedTesting = (db.closedTesting || []).filter((c) => c.appId !== appId);
+    db.appRevenues = (db.appRevenues || []).filter((r) => r.appId !== appId);
+    db.appBonuses = (db.appBonuses || []).filter((b) => b.appId !== appId);
+    saveDb(db);
+    return { id: appId, deleted: true };
+  },
+
+  deleteAppRevenueRecord(actor, revenueId) {
+    if (!hasPermission(actor, PERMISSIONS.APP_MANAGE)) throw new Error('Permission denied.');
+    const db = loadDb();
+    db.appRevenues = (db.appRevenues || []).filter((r) => r.id !== revenueId);
+    saveDb(db);
+    return { id: revenueId, deleted: true };
+  },
+
+  deleteAppBonus(actor, bonusId) {
+    if (!hasPermission(actor, PERMISSIONS.BONUS_CONFIGURE)) throw new Error('Permission denied.');
+    const db = loadDb();
+    db.appBonuses = (db.appBonuses || []).filter((b) => b.id !== bonusId);
+    saveDb(db);
+    return { id: bonusId, deleted: true };
+  },
+
+  deleteEmailLog(actor, logId) {
+    if (!hasPermission(actor, PERMISSIONS.EMAIL_HUB_CONFIG)) throw new Error('Permission denied.');
+    return { id: logId, deleted: true };
+  },
 };
 
 function recalcWorkspaceProgress(db, workspaceId) {

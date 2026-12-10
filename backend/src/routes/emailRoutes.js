@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import {
+  deleteEmailLog,
   getEmailHubOverview,
   sendDiagnosticTestEmail,
   sendHubEmail,
@@ -79,6 +80,12 @@ router.post(
     }),
   }),
   sendDiagnosticTestEmail
+);
+
+router.delete(
+  '/logs/:id',
+  requirePermission(PERMISSIONS.EMAIL_HUB_CONFIG, 'Only Founder can delete email delivery logs.'),
+  deleteEmailLog
 );
 
 export default router;

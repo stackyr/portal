@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Download, ExternalLink, FileCheck2, MessageSquare, Plus, Upload } from 'lucide-react';
+import { Download, ExternalLink, FileCheck2, MessageSquare, Plus, Trash2, Upload } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { useToast } from '../../contexts/ToastContext';
@@ -11,6 +11,7 @@ import WaterPillButton from '../../components/glass/WaterPillButton';
 import SearchInput from '../../components/ui/SearchInput';
 import Badge from '../../components/ui/Badge';
 import GlassModal from '../../components/modals/GlassModal';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
 import { CardGridSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
@@ -24,6 +25,7 @@ export default function DocumentReviewPage() {
   const [query, setQuery] = useState('');
   const [uploadOpen, setUploadOpen] = useState(false);
   const [commentMap, setCommentMap] = useState({});
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const isFetching = useFetchLoading([], 240, false);
   const [uploadingDoc, wrapUploadDoc] = useAsyncSubmit();
 
@@ -110,6 +112,16 @@ export default function DocumentReviewPage() {
                   >
                     <Upload className="w-3.5 h-3.5" /> +v{doc.versions.length + 1}
                   </WaterPillButton>
+                  {(user.role === ROLES.FOUNDER || user.role === ROLES.ADMIN || doc.uploadedBy === user?.id) && (
+                    <WaterPillButton
+                      size="sm"
+                      variant="danger"
+                      onClick={() => setDeleteTarget(doc)}
+                      title="Delete Document"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </WaterPillButton>
+                  )}
                 </div>
               </div>
 
@@ -223,6 +235,23 @@ export default function DocumentReviewPage() {
           </div>
         </form>
       </GlassModal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Document"
+        message={`Delete document "${deleteTarget?.title || ''}" and its stored versions?`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          try {
+            await runAction(service.deleteDocument, user, deleteTarget.id);
+            toast.success('Document Deleted', deleteTarget.title);
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
     </div>
   );
 }

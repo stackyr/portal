@@ -9,18 +9,20 @@ import {
   RotateCcw,
   Send,
   ShieldCheck,
+  Trash2,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { useToast } from '../../contexts/ToastContext';
 import { formatDate } from '../../utils/calculations';
-import { ROLES } from '../../utils/permissions';
+import { hasPermission, PERMISSIONS, ROLES } from '../../utils/permissions';
 import PageHeader from '../../components/shared/PageHeader';
 import LiquidGlassCard from '../../components/glass/LiquidGlassCard';
 import WaterPillButton from '../../components/glass/WaterPillButton';
 import Badge from '../../components/ui/Badge';
 import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
 import { DetailPageSkeleton } from '../../components/ui/LoadingSkeleton';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
 import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
 
@@ -39,6 +41,7 @@ export default function TaskDetails() {
   const { toast } = useToast();
   const [comment, setComment] = useState('');
   const [reviewNote, setReviewNote] = useState('');
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const isFetching = useFetchLoading([id], 240, false);
   const [postingComment, wrapPostComment] = useAsyncSubmit();
 
@@ -110,6 +113,13 @@ export default function TaskDetails() {
         title={task.title}
         subtitle={`Assigned to ${assignee?.name || 'Team'} • Due ${formatDate(task.dueDate)}`}
         badge={`${task.priority} • ${task.status}`}
+        actions={
+          hasPermission(user, PERMISSIONS.TASK_MANAGE) && (
+            <WaterPillButton variant="danger" onClick={() => setDeleteOpen(true)}>
+              <Trash2 className="w-4 h-4" /> Delete Task
+            </WaterPillButton>
+          )
+        }
       />
 
       {/* Step-by-Step Completion & Approval Stepper */}
@@ -287,6 +297,23 @@ export default function TaskDetails() {
           </div>
         </LiquidGlassCard>
       </div>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title="Delete Task"
+        message={`Delete task "${task.title}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          try {
+            await runAction(service.deleteTask, user, task.id);
+            toast.success('Task Deleted', task.title);
+            navigate(`/workspaces/${task.workspaceId}`);
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
     </div>
   );
 }

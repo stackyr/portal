@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Lock, Save, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Lock, Save, ShieldAlert, Trash2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { useToast } from '../../contexts/ToastContext';
@@ -19,6 +19,7 @@ import LiquidGlassCard from '../../components/glass/LiquidGlassCard';
 import WaterPillButton from '../../components/glass/WaterPillButton';
 import Badge from '../../components/ui/Badge';
 import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import { DetailPageSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
 import { useAsyncSubmit } from '../../hooks/useAsyncSubmit';
@@ -32,6 +33,8 @@ export default function EmployeeProfile() {
 
   const target = db.users.find((u) => u.id === id) || db.users[0];
   const canEdit = hasPermission(user, PERMISSIONS.EMPLOYEE_MANAGE);
+  const canDeleteEmployee =
+    user?.role === ROLES.FOUNDER && target?.id !== user?.id && target?.role !== ROLES.FOUNDER;
   const canEditTargetEmail =
     (user?.role === ROLES.FOUNDER || (user?.role === ROLES.ADMIN && target?.role !== ROLES.FOUNDER));
   const canSeeSalary = canViewEmployeeSalary(user, target);
@@ -40,6 +43,7 @@ export default function EmployeeProfile() {
     user?.id === target.id || hasPermission(user, PERMISSIONS.ATTENDANCE_MANAGE);
 
   const [editing, setEditing] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const isFetching = useFetchLoading([id], 260, false);
   const [savingProfile, wrapSaveProfile] = useAsyncSubmit();
   const [form, setForm] = useState({
@@ -123,11 +127,18 @@ export default function EmployeeProfile() {
         subtitle={`${target.employeeId} • ${target.designation} • Joined ${formatDate(target.joinedAt)}`}
         badge={target.role}
         actions={
-          canEdit && (
-            <WaterPillButton variant="ghost" onClick={() => setEditing((v) => !v)}>
-              {editing ? 'Cancel Edit' : 'Edit Profile'}
-            </WaterPillButton>
-          )
+          <div className="flex flex-wrap items-center gap-2">
+            {canEdit && (
+              <WaterPillButton variant="ghost" onClick={() => setEditing((v) => !v)}>
+                {editing ? 'Cancel Edit' : 'Edit Profile'}
+              </WaterPillButton>
+            )}
+            {canDeleteEmployee && (
+              <WaterPillButton variant="danger" onClick={() => setDeleteOpen(true)}>
+                <Trash2 className="w-4 h-4" /> Remove Employee
+              </WaterPillButton>
+            )}
+          </div>
         }
       />
 
@@ -267,6 +278,23 @@ export default function EmployeeProfile() {
           )}
         </LiquidGlassCard>
       </div>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title="Delete Employee"
+        message={`Remove ${target.name} (${target.email}) from the portal? They will immediately lose access.`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          try {
+            await runAction(service.deleteEmployee, user, target.id);
+            toast.success('Employee Deleted', target.name);
+            navigate('/employees');
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
     </div>
   );
 }

@@ -45,9 +45,17 @@ export const apiService = {
     );
   },
 
+  async deleteEmployee(_actor, employeeId) {
+    return unwrap(apiClient.delete(`/employees/${employeeId}`), 'Failed to remove employee.');
+  },
+
   // ---------- ATTENDANCE & LEAVES ----------
   async checkInOut() {
     return unwrap(apiClient.post('/attendance/clock'), 'Failed to clock attendance.');
+  },
+
+  async deleteAttendance(_actor, attendanceId) {
+    return unwrap(apiClient.delete(`/attendance/${attendanceId}`), 'Failed to delete attendance log.');
   },
 
   async submitLeaveRequest(_actor, payload) {
@@ -59,6 +67,10 @@ export const apiService = {
       apiClient.patch(`/leaves/${leaveId}/review`, { decision, comment }),
       'Failed to review leave request.'
     );
+  },
+
+  async deleteLeave(_actor, leaveId) {
+    return unwrap(apiClient.delete(`/leaves/${leaveId}`), 'Failed to delete leave request.');
   },
 
   // ---------- PAYROLL & PAYOUT ----------
@@ -84,6 +96,10 @@ export const apiService = {
     );
   },
 
+  async deletePayroll(_actor, payrollId) {
+    return unwrap(apiClient.delete(`/payrolls/${payrollId}`), 'Failed to delete payroll record.');
+  },
+
   // ---------- WORKSPACES & TASKS ----------
   async createWorkspace(_actor, payload) {
     return unwrap(apiClient.post('/workspaces', payload), 'Failed to create workspace.');
@@ -94,6 +110,10 @@ export const apiService = {
       apiClient.patch(`/workspaces/${workspaceId}`, updates),
       'Failed to update workspace.'
     );
+  },
+
+  async deleteWorkspace(_actor, workspaceId) {
+    return unwrap(apiClient.delete(`/workspaces/${workspaceId}`), 'Failed to delete workspace.');
   },
 
   async createTask(_actor, payload) {
@@ -119,6 +139,10 @@ export const apiService = {
       apiClient.post(`/tasks/${taskId}/comments`, { text }),
       'Failed to add comment.'
     );
+  },
+
+  async deleteTask(_actor, taskId) {
+    return unwrap(apiClient.delete(`/tasks/${taskId}`), 'Failed to delete task.');
   },
 
   // ---------- MODULAR LIBRARY ----------
@@ -160,9 +184,17 @@ export const apiService = {
     );
   },
 
+  async deleteLibraryItem(_actor, itemId) {
+    return unwrap(apiClient.delete(`/library/${itemId}`), 'Failed to delete library item.');
+  },
+
   // ---------- WEB DIVISION ----------
   async submitClientIntake(_actor, payload) {
     return unwrap(apiClient.post('/web/intakes', payload), 'Failed to submit client intake.');
+  },
+
+  async deleteClientIntake(_actor, intakeId) {
+    return unwrap(apiClient.delete(`/web/intakes/${intakeId}`), 'Failed to delete client intake.');
   },
 
   async createQuotation(_actor, payload) {
@@ -174,6 +206,10 @@ export const apiService = {
       apiClient.patch(`/web/quotations/${quotationId}/review`, { status }),
       'Failed to update quotation status.'
     );
+  },
+
+  async deleteQuotation(_actor, quotationId) {
+    return unwrap(apiClient.delete(`/web/quotations/${quotationId}`), 'Failed to delete quotation.');
   },
 
   async createDocument(_actor, payload) {
@@ -194,9 +230,17 @@ export const apiService = {
     );
   },
 
+  async deleteDocument(_actor, docId) {
+    return unwrap(apiClient.delete(`/web/documents/${docId}`), 'Failed to delete document.');
+  },
+
   // ---------- APPS DIVISION ----------
   async createApp(_actor, payload) {
     return unwrap(apiClient.post('/apps', payload), 'Failed to register app.');
+  },
+
+  async deleteApp(_actor, appId) {
+    return unwrap(apiClient.delete(`/apps/${appId}`), 'Failed to delete app.');
   },
 
   async toggleChecklistItem(_actor, appId, stage, itemId) {
@@ -231,11 +275,19 @@ export const apiService = {
     return unwrap(apiClient.post('/apps/revenues', payload), 'Failed to save app revenue.');
   },
 
+  async deleteAppRevenueRecord(_actor, revenueId) {
+    return unwrap(apiClient.delete(`/apps/revenues/${revenueId}`), 'Failed to delete revenue record.');
+  },
+
   async generateSquadBonusToPayroll(_actor, payload) {
     return unwrap(
       apiClient.post('/apps/bonuses/generate', payload),
       'Failed to generate squad bonus.'
     );
+  },
+
+  async deleteAppBonus(_actor, bonusId) {
+    return unwrap(apiClient.delete(`/apps/bonuses/${bonusId}`), 'Failed to delete squad bonus.');
   },
 
   // ---------- VAULT ----------
@@ -348,5 +400,9 @@ export const apiService = {
 
   async sendDiagnosticTestEmail(to) {
     return unwrap(apiClient.post('/emails/test', to ? { to } : {}), 'Failed to send test email.');
+  },
+
+  async deleteEmailLog(_actor, logId) {
+    return unwrap(apiClient.delete(`/emails/logs/${logId}`), 'Failed to delete email log.');
   },
 };

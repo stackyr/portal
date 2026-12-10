@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { listLeaves, reviewLeave, submitLeaveRequest } from '../controllers/leaveController.js';
+import { deleteLeaveRequest, listLeaves, reviewLeave, submitLeaveRequest } from '../controllers/leaveController.js';
 import { authenticate, requirePermission } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { PERMISSIONS } from '../utils/permissions.js';
@@ -34,5 +34,7 @@ router.patch(
   }),
   reviewLeave
 );
+
+router.delete('/:id', deleteLeaveRequest);
 
 export default router;

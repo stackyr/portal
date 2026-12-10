@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, TrendingUp } from 'lucide-react';
+import { Plus, Trash2, TrendingUp } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -15,10 +15,12 @@ import { useData } from '../../contexts/DataContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useToast } from '../../contexts/ToastContext';
 import { calculateAppMargin, formatINR } from '../../utils/calculations';
+import { hasPermission, PERMISSIONS } from '../../utils/permissions';
 import PageHeader from '../../components/shared/PageHeader';
 import StatCard from '../../components/shared/StatCard';
 import LiquidGlassCard from '../../components/glass/LiquidGlassCard';
 import WaterPillButton from '../../components/glass/WaterPillButton';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import DataTable from '../../components/tables/DataTable';
 import GlassModal from '../../components/modals/GlassModal';
 import { GlassInput, GlassSelect } from '../../components/forms/FormControls';
@@ -34,6 +36,8 @@ export default function AppRevenueStudioPage() {
 
   const [appFilter, setAppFilter] = useState('ALL');
   const [modalOpen, setModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const canDeleteRev = hasPermission(user, PERMISSIONS.APP_MANAGE);
   const isFetching = useFetchLoading([appFilter], 250, false);
   const [savingRev, wrapSaveRev] = useAsyncSubmit();
 
@@ -130,6 +134,26 @@ export default function AppRevenueStudioPage() {
         </span>
       ),
     },
+    ...(canDeleteRev
+      ? [
+          {
+            key: 'actions',
+            label: 'Actions',
+            render: (r) => (
+              <div onClick={(e) => e.stopPropagation()}>
+                <WaterPillButton
+                  size="sm"
+                  variant="danger"
+                  onClick={() => setDeleteTarget(r)}
+                  title="Delete Financial Record"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </WaterPillButton>
+              </div>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -222,6 +246,23 @@ export default function AppRevenueStudioPage() {
           </div>
         </form>
       </GlassModal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete App Revenue Record"
+        message={`Delete revenue record for ${deleteTarget?.appName || ''} (${deleteTarget?.month || ''} ${deleteTarget?.year || ''})?`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          try {
+            await runAction(service.deleteAppRevenueRecord, user, deleteTarget.id);
+            toast.success('Revenue Record Deleted', `${deleteTarget.appName} (${deleteTarget.month})`);
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
     </div>
   );
 }

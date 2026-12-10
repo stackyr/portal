@@ -11,6 +11,7 @@ import {
   Heart,
   Plus,
   Server,
+  Trash2,
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -27,6 +28,7 @@ import Tabs from '../../components/ui/Tabs';
 import Badge from '../../components/ui/Badge';
 import { GlassSelect } from '../../components/forms/FormControls';
 import EmptyState from '../../components/ui/EmptyState';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import { CardGridSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
 
@@ -54,11 +56,13 @@ export default function ModularLibrary({ defaultCategory = 'ALL' }) {
     }
   });
   const [createOpen, setCreateOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const canSubmit =
     hasPermission(user, PERMISSIONS.LIBRARY_MANAGE) ||
     hasPermission(user, PERMISSIONS.LIBRARY_SUBMIT);
   const canPublish = hasPermission(user, PERMISSIONS.LIBRARY_PUBLISH);
+  const canManageLib = hasPermission(user, PERMISSIONS.LIBRARY_MANAGE);
 
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -259,6 +263,16 @@ export default function ModularLibrary({ defaultCategory = 'ALL' }) {
                         Unpublish
                       </WaterPillButton>
                     )}
+                    {(user?.role === ROLES.FOUNDER || user?.role === ROLES.ADMIN || canManageLib || item.authorId === user?.id) && (
+                      <WaterPillButton
+                        size="sm"
+                        variant="danger"
+                        onClick={() => setDeleteTarget(item)}
+                        title="Delete Module"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </WaterPillButton>
+                    )}
                   </div>
                 </div>
               </LiquidGlassCard>
@@ -275,6 +289,23 @@ export default function ModularLibrary({ defaultCategory = 'ALL' }) {
         categories={WEB_CATEGORIES}
         defaultCategory={defaultCategory === 'ALL' ? 'FRONTEND_UI' : defaultCategory}
         onSubmitModule={handleCreateSubmit}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Library Module"
+        message={`Delete "${deleteTarget?.title || ''}" from the Modular Library?`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          try {
+            await runAction(service.deleteLibraryItem, user, deleteTarget.id);
+            toast.success('Module Deleted', deleteTarget.title);
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
       />
     </div>
   );

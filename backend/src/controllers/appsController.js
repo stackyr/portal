@@ -398,3 +398,79 @@ export const generateSquadBonus = asyncHandler(async (req, res) => {
 
   return res.status(201).json({ data: bonus.toJSON(), message: 'Squad bonus attached to payroll.' });
 });
+
+export const deleteApp = asyncHandler(async (req, res) => {
+  assertAppsAccess(req.user);
+  const app = await App.findById(req.params.id);
+  if (!app) throw new ApiError(404, 'App not found.');
+
+  await Promise.all([
+    App.deleteOne({ _id: app.id }),
+    ClosedTestingTracker.deleteMany({ appId: app.id }),
+    AppRevenue.deleteMany({ appId: app.id }),
+    AppBonus.deleteMany({ appId: app.id }),
+  ]);
+
+  await appendAudit({
+    actor: req.user,
+    action: 'APP_DELETED',
+    resourceType: 'App',
+    resourceId: app.id,
+    metadata: `Deleted app "${app.name}" (${app.packageName}) and associated studio records`,
+    req,
+  });
+
+  return res.json({ data: { id: app.id, deleted: true }, message: 'App deleted.' });
+});
+
+export const deleteAppRevenue = asyncHandler(async (req, res) => {
+  assertAppsAccess(req.user);
+  const rec = await AppRevenue.findById(req.params.id);
+  if (!rec) throw new ApiError(404, 'App revenue record not found.');
+
+  const targetAppId = rec.appId;
+  await AppRevenue.deleteOne({ _id: rec.id });
+
+  const app = await App.findById(targetAppId);
+  if (app) {
+    const latest = await AppRevenue.findOne({ appId: targetAppId }).sort({ year: -1, createdAt: -1 });
+    if (latest) {
+      const margin = calculateAppMargin(latest.toJSON());
+      app.monthlyRevenueINR = margin.totalRevenue;
+      app.monthlyExpensesINR = margin.totalExpenses;
+    } else {
+      app.monthlyRevenueINR = 0;
+      app.monthlyExpensesINR = 0;
+    }
+    await app.save();
+  }
+
+  await appendAudit({
+    actor: req.user,
+    action: 'APP_REVENUE_DELETED',
+    resourceType: 'AppRevenue',
+    resourceId: rec.id,
+    metadata: `Deleted ${rec.month} ${rec.year} revenue record for ${targetAppId}`,
+    req,
+  });
+
+  return res.json({ data: { id: rec.id, deleted: true }, message: 'Revenue record deleted.' });
+});
+
+export const deleteAppBonus = asyncHandler(async (req, res) => {
+  assertAppsAccess(req.user);
+  const bonus = await AppBonus.findById(req.params.id);
+  if (!bonus) throw new ApiError(404, 'App bonus record not found.');
+
+  await AppBonus.deleteOne({ _id: bonus.id });
+  await appendAudit({
+    actor: req.user,
+    action: 'APP_BONUS_DELETED',
+    resourceType: 'AppBonus',
+    resourceId: bonus.id,
+    metadata: `Deleted squad bonus for ${bonus.appId} (${bonus.month} ${bonus.year})`,
+    req,
+  });
+
+  return res.json({ data: { id: bonus.id, deleted: true }, message: 'Squad bonus deleted.' });
+});

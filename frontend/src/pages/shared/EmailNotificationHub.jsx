@@ -8,6 +8,7 @@ import {
   Settings2,
   ShieldAlert,
   Sparkles,
+  Trash2,
   Users,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -23,6 +24,7 @@ import { GlassInput, GlassSelect, GlassTextarea } from '../../components/forms/F
 import Tabs from '../../components/ui/Tabs';
 import Badge from '../../components/ui/Badge';
 import DataTable from '../../components/tables/DataTable';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import { useFetchLoading } from '../../hooks/useFetchLoading';
 
 const FREE_PROVIDER_PRESETS = [
@@ -97,6 +99,7 @@ export default function EmailNotificationHub() {
   const [sending, setSending] = useState(false);
   const [savingConfig, setSavingConfig] = useState(false);
   const [testingEmail, setTestingEmail] = useState(false);
+  const [deleteLogTarget, setDeleteLogTarget] = useState(null);
 
   const isFetching = useFetchLoading([activeTab], 220, false) || loadingOverview;
 
@@ -363,6 +366,26 @@ export default function EmailNotificationHub() {
         </div>
       ),
     },
+    ...(canConfig
+      ? [
+          {
+            key: 'actions',
+            label: 'Actions',
+            render: (row) => (
+              <div onClick={(e) => e.stopPropagation()}>
+                <WaterPillButton
+                  size="sm"
+                  variant="danger"
+                  onClick={() => setDeleteLogTarget(row)}
+                  title="Delete Email Log"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </WaterPillButton>
+              </div>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -861,6 +884,24 @@ export default function EmailNotificationHub() {
           </LiquidGlassCard>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteLogTarget)}
+        onClose={() => setDeleteLogTarget(null)}
+        title="Delete Email Log"
+        message={`Delete delivery log "${deleteLogTarget?.subject || ''}"?`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          if (!deleteLogTarget) return;
+          try {
+            await service.deleteEmailLog(user, deleteLogTarget.id);
+            toast.success('Email Log Deleted', deleteLogTarget.subject);
+            await loadOverview();
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
     </div>
   );
 }

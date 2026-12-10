@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   addTaskComment,
   createTask,
+  deleteTask,
   listTasks,
   reviewTask,
   updateTaskStatus,
@@ -78,6 +79,12 @@ router.post(
     }),
   }),
   addTaskComment
+);
+
+router.delete(
+  '/:id',
+  requirePermission(PERMISSIONS.TASK_MANAGE, 'Only Admin or Founder can delete tasks.'),
+  deleteTask
 );
 
 export default router;

@@ -3,6 +3,7 @@ import multer from 'multer';
 import { z } from 'zod';
 import {
   createLibraryItem,
+  deleteLibraryItem,
   downloadLibraryItem,
   getLibraryItemById,
   listLibraryItems,
@@ -90,5 +91,7 @@ router.patch(
   ),
   togglePublishLibraryItem
 );
+
+router.delete('/:id', deleteLibraryItem);
 
 export default router;

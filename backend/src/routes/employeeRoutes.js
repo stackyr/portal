@@ -3,13 +3,14 @@ import multer from 'multer';
 import { z } from 'zod';
 import {
   createEmployee,
+  deleteEmployee,
   getEmployeeById,
   listEmployees,
   updateEmployee,
   uploadEmployeeAvatar,
 } from '../controllers/employeeController.js';
 import { ApiError } from '../middleware/errorHandler.js';
-import { authenticate, requirePermission } from '../middleware/auth.js';
+import { authenticate, requirePermission, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { PERMISSIONS } from '../utils/permissions.js';
 
@@ -88,5 +89,6 @@ router.patch(
   updateEmployee
 );
 router.post('/:id/avatar', imageUpload.single('avatar'), uploadEmployeeAvatar);
+router.delete('/:id', requireRole('FOUNDER'), deleteEmployee);
 
 export default router;

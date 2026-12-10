@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Briefcase, Plus, Sparkles } from 'lucide-react';
+import { Briefcase, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
 import { useToast } from '../../contexts/ToastContext';
 import { formatDate } from '../../utils/calculations';
+import { hasPermission, PERMISSIONS, ROLES } from '../../utils/permissions';
+import ConfirmDialog from '../../components/modals/ConfirmDialog';
 import PageHeader from '../../components/shared/PageHeader';
 import LiquidGlassCard from '../../components/glass/LiquidGlassCard';
 import WaterPillButton from '../../components/glass/WaterPillButton';
@@ -30,6 +32,8 @@ export default function ClientIntakePage() {
   const { toast } = useToast();
   const isFetching = useFetchLoading([], 240, false);
   const [submittingIntake, wrapIntakeSubmit] = useAsyncSubmit();
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const canDeleteIntake = user?.role === ROLES.FOUNDER || user?.role === ROLES.ADMIN || hasPermission(user, PERMISSIONS.WORKSPACE_MANAGE);
 
   const [form, setForm] = useState({
     clientName: '',
@@ -150,12 +154,34 @@ export default function ClientIntakePage() {
                   <WaterPillButton size="sm" onClick={() => navigate('/web/quotations')}>
                     Create Quotation
                   </WaterPillButton>
+                  {canDeleteIntake && (
+                    <WaterPillButton size="sm" variant="danger" onClick={() => setDeleteTarget(intake)}>
+                      <Trash2 className="w-3.5 h-3.5" /> Delete
+                    </WaterPillButton>
+                  )}
                 </div>
               </div>
             ))}
           </div>
         </LiquidGlassCard>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Client Intake"
+        message={`Delete client intake for "${deleteTarget?.clientName || ''}"?`}
+        confirmLabel="Delete"
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          try {
+            await runAction(service.deleteClientIntake, user, deleteTarget.id);
+            toast.success('Intake Deleted', deleteTarget.clientName);
+          } catch (err) {
+            toast.error('Delete Failed', err.message);
+          }
+        }}
+      />
     </div>
   );
 }
